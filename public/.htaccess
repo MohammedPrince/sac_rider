@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    # Server: the app sits in public_html/Repositories/sac_rider and is served at the site root
+    # (public_html/.htaccess forwards there). Anyone opening the folder address is sent to the clean URL.
+    # THE_REQUEST is the address the browser asked for, so the internal forwarding never loops.
+    # Local WAMP (/GitRepo/SAC/public) does not match and is left alone.
+    RewriteCond %{THE_REQUEST} \s/Repositories/sac_rider/public/?([^\s?]*)(\?[^\s]*)?\s [NC]
+    RewriteRule ^ /%1%2 [R=301,L,NE]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
