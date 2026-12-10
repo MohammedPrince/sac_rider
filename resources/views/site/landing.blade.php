@@ -26,8 +26,11 @@
     <meta property="og:image" content="{{ asset('assets/site/images/logo.jpg') }}">
     <meta name="theme-color" content="#0B1F33">
 @include('partials.favicon')
-    <link rel="alternate" hreflang="en" href="{{ url('/?lang=en') }}">
-    <link rel="alternate" hreflang="ar" href="{{ url('/?lang=ar') }}">
+    {{-- Same addresses as /sitemap.xml --}}
+    <link rel="canonical" href="{{ url('/') }}/?lang={{ $lang }}">
+    <link rel="alternate" hreflang="en" href="{{ url('/') }}/?lang=en">
+    <link rel="alternate" hreflang="ar" href="{{ url('/') }}/?lang=ar">
+    <link rel="alternate" hreflang="x-default" href="{{ url('/') }}/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="{{ asset_v('assets/site/css/site.css') }}">
