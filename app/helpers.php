@@ -26,11 +26,24 @@ if (!function_exists('is_rtl')) {
     }
 }
 
+if (!function_exists('current_url_with')) {
+    /**
+     * The current page with these query values changed (the rest of the query string kept). Built with url(),
+     * so it follows APP_URL on the server (never the public_html/Repositories/… folder path).
+     */
+    function current_url_with(array $query): string
+    {
+        $merged = array_merge(request()->query(), $query);
+
+        return url()->current() . ($merged ? '?' . \Illuminate\Support\Arr::query($merged) : '');
+    }
+}
+
 if (!function_exists('lang_url')) {
     /** The current page in the other language (keeps the query string). */
     function lang_url(string $locale): string
     {
-        return request()->fullUrlWithQuery(['lang' => $locale]);
+        return current_url_with(['lang' => $locale]);
     }
 }
 

@@ -10,6 +10,7 @@ use App\Support\Sms\SmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -39,6 +40,25 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureRateLimits();
+        $this->forceRootUrl();
+    }
+
+    /**
+     * On the server the app lives in public_html/Repositories/sac_rider and public_html/.htaccess forwards to its
+     * public folder. Links, forms and assets must always use APP_URL (https://sac-app.com/admin/login), never the
+     * folder path, whichever address the request came in on. Local WAMP (a sub-folder URL) is left alone.
+     */
+    private function forceRootUrl(): void
+    {
+        $root = rtrim((string) config('app.url'), '/');
+        if (!$this->app->environment('production') || $root === '') {
+            return;
+        }
+
+        URL::forceRootUrl($root);
+        if (str_starts_with($root, 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 
     /** Rider API limits (RIDER_API.md section 5). Phone numbers are hashed in cache keys. */

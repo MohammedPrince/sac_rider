@@ -24,7 +24,7 @@
         <button type="submit" class="btn btn-primary">{{ __('admin.reports.apply') }}</button>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
             @foreach ([4, 12, 26, 52] as $w)
-                <a class="btn btn-secondary btn-sm" href="{{ request()->fullUrlWithQuery(['from' => now()->subWeeks($w)->addDay()->toDateString(), 'to' => now()->toDateString()]) }}">{{ __('admin.reports.last_weeks', ['count' => $w]) }}</a>
+                <a class="btn btn-secondary btn-sm" href="{{ current_url_with(['from' => now()->subWeeks($w)->addDay()->toDateString(), 'to' => now()->toDateString()]) }}">{{ __('admin.reports.last_weeks', ['count' => $w]) }}</a>
             @endforeach
         </div>
     </form>

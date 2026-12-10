@@ -12,7 +12,7 @@
         $query = request()->only('from', 'to', 'group_id');
         $maxKm = max(1, collect($weeks)->max('distance_km'));
         $labelEvery = (int) ceil(count($weeks) / 14);   // long periods: label every 2nd/4th week so dates do not overlap
-        $sortLink = fn(string $key) => request()->fullUrlWithQuery(['sort' => $key]);
+        $sortLink = fn(string $key) => current_url_with(['sort' => $key]);
     @endphp
 
     @include('admin.reports._filters')
