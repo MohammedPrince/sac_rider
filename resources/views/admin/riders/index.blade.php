@@ -1,0 +1,73 @@
+@extends('admin.layouts.app')
+@section('title', __('admin.riders.title'))
+@section('eyebrow', __('admin.riders.eyebrow'))
+@section('page-title', __('admin.riders.title'))
+@section('page-description', __('admin.riders.description'))
+@section('content')
+    <div class="filter-bar">
+        <nav class="tabs" aria-label="{{ __('admin.common.status') }}">
+            <a href="{{ route('admin.riders.index', array_filter(['q' => $search])) }}" class="{{ $status ? '' : 'active' }}">{{ __('admin.common.all') }}<span>{{ array_sum($counts) }}</span></a>
+            @foreach ($counts as $key => $count)
+                <a href="{{ route('admin.riders.index', array_filter(['status' => $key, 'q' => $search])) }}" class="{{ $status === $key ? 'active' : '' }}">{{ __('admin.statuses.' . $key) }}<span>{{ $count }}</span></a>
+            @endforeach
+        </nav>
+        <form method="GET" action="{{ route('admin.riders.index') }}" class="filter-bar" style="margin-inline-start:auto">
+            @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+            <input class="form-control" type="search" name="q" value="{{ $search }}" placeholder="{{ __('admin.riders.search_placeholder') }}" aria-label="{{ __('admin.common.search') }}">
+            <button class="btn btn-secondary" type="submit">{{ __('admin.common.search') }}</button>
+        </form>
+    </div>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>{{ __('admin.riders.list') }}</h2>
+                <p>{{ __('admin.riders.count', ['count' => $riders->total()]) }}</p>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('admin.riders.name') }}</th>
+                        <th>{{ __('admin.riders.phone') }}</th>
+                        <th>{{ __('admin.riders.city') }}</th>
+                        <th>{{ __('admin.riders.ftp') }}</th>
+                        <th>{{ __('admin.riders.rides') }}</th>
+                        <th>{{ __('admin.common.status') }}</th>
+                        <th>{{ __('admin.riders.joined') }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($riders as $rider)
+                        <tr>
+                            <td><a href="{{ route('admin.riders.show', $rider->id) }}"><strong>{{ $rider->full_name }}</strong></a></td>
+                            <td dir="ltr" class="ltr">{{ $rider->phone }}</td>
+                            <td>{{ $rider->city ?: '—' }}</td>
+                            <td dir="ltr">{{ $rider->ftp_watts ? $rider->ftp_watts . ' W' : '—' }}</td>
+                            <td>{{ $rider->rides_count }}</td>
+                            <td>@include('admin.partials.status-pill', ['status' => $rider->status])</td>
+                            <td class="muted">{{ $rider->created_at->format('Y-m-d') }}</td>
+                            <td>
+                                <div class="row-actions">
+                                    @if ($rider->status === 'pending' && auth('admin')->user()->canEdit())
+                                        <form method="POST" action="{{ route('admin.riders.status', $rider->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="action" value="approve">
+                                            <button class="btn btn-success btn-sm" type="submit">{{ __('admin.riders.approve') }}</button>
+                                        </form>
+                                    @endif
+                                    <a href="{{ route('admin.riders.show', $rider->id) }}" class="btn btn-secondary btn-sm">{{ __('admin.common.view') }}</a>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" class="empty">—</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @include('admin.partials.pagination', ['paginator' => $riders])
+    </section>
+@endsection

@@ -1,0 +1,65 @@
+<?php
+
+if (!function_exists('asset_v')) {
+    /**
+     * asset() URL with a cache-busting version (a hash of the file contents),
+     * so browsers fetch a changed CSS/JS file at once.
+     */
+    function asset_v(string $path): string
+    {
+        static $versions = [];
+
+        $file = public_path($path);
+        if (!array_key_exists($path, $versions)) {
+            $versions[$path] = is_file($file) ? substr(hash_file('sha256', $file), 0, 16) : null;
+        }
+
+        return asset($path) . ($versions[$path] ? '?v=' . $versions[$path] : '');
+    }
+}
+
+if (!function_exists('is_rtl')) {
+    /** True when the current language is written right to left (Arabic). */
+    function is_rtl(): bool
+    {
+        return app()->getLocale() === 'ar';
+    }
+}
+
+if (!function_exists('lang_url')) {
+    /** The current page in the other language (keeps the query string). */
+    function lang_url(string $locale): string
+    {
+        return request()->fullUrlWithQuery(['lang' => $locale]);
+    }
+}
+
+if (!function_exists('format_duration')) {
+    /** 3720 seconds -> "1:02:00", 600 -> "10:00". */
+    function format_duration(?int $seconds): string
+    {
+        $seconds = max(0, (int) $seconds);
+        $h = intdiv($seconds, 3600);
+        $m = intdiv($seconds % 3600, 60);
+        $s = $seconds % 60;
+
+        return $h > 0 ? sprintf('%d:%02d:%02d', $h, $m, $s) : sprintf('%d:%02d', $m, $s);
+    }
+}
+
+if (!function_exists('name_initials')) {
+    /**
+     * Avatar letters for a name. Prefers English letters; a name with none
+     * falls back to its first characters, never a broken byte.
+     */
+    function name_initials(?string $name, int $length = 1, string $fallback = '?'): string
+    {
+        $name = trim((string) $name);
+
+        if (preg_match_all('/[A-Za-z]/', $name, $letters) && $letters[0]) {
+            return strtoupper(implode('', array_slice($letters[0], 0, $length)));
+        }
+
+        return mb_strtoupper(mb_substr($name, 0, $length)) ?: $fallback;
+    }
+}

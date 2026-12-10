@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Models\Group;
+use App\Models\Rider;
+use App\Repositories\Admin\RiderRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+class RiderService
+{
+    public function __construct(protected RiderRepository $repository)
+    {
+    }
+
+    public function getRiders(?string $status, ?string $search, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->repository->getRiders($status, $search, $perPage);
+    }
+
+    public function statusCounts(): array
+    {
+        return $this->repository->statusCounts();
+    }
+
+    public function getRider(int $id): Rider
+    {
+        return $this->repository->getRider($id);
+    }
+
+    public function updateRider(int $id, array $data): array
+    {
+        return $this->repository->updateRider($id, $data);
+    }
+
+    public function changeStatus(int $id, string $action, ?string $note): array
+    {
+        return $this->repository->changeStatus($id, $action, $note);
+    }
+
+    public function resetPassword(int $id): array
+    {
+        return $this->repository->resetPassword($id);
+    }
+
+    public function deleteRider(int $id): array
+    {
+        return $this->repository->deleteRider($id);
+    }
+
+    public function groupOptions()
+    {
+        return $this->repository->groupOptions();
+    }
+}
