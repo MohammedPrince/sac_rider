@@ -21,9 +21,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('site.meta_title') }}</title>
     <meta name="description" content="{{ __('site.meta_description') }}">
+    {{-- Link previews (WhatsApp, Facebook, Telegram, X, LinkedIn). Image: 1200x630, under 300 KB. --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SAC Rider">
+    <meta property="og:url" content="{{ url('/') }}/?lang={{ $lang }}">
     <meta property="og:title" content="{{ __('site.meta_title') }}">
     <meta property="og:description" content="{{ __('site.meta_description') }}">
-    <meta property="og:image" content="{{ asset('assets/site/images/logo.jpg') }}">
+    <meta property="og:image" content="{{ asset('assets/site/images/og-image.jpg') }}">
+    <meta property="og:image:secure_url" content="{{ asset('assets/site/images/og-image.jpg') }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="SAC Rider, Sudanese Amateur Cyclists Club">
+    <meta property="og:locale" content="{{ $rtl ? 'ar_AR' : 'en_US' }}">
+    <meta property="og:locale:alternate" content="{{ $rtl ? 'en_US' : 'ar_AR' }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ __('site.meta_title') }}">
+    <meta name="twitter:description" content="{{ __('site.meta_description') }}">
+    <meta name="twitter:image" content="{{ asset('assets/site/images/og-image.jpg') }}">
     <meta name="theme-color" content="#0B1F33">
 @include('partials.favicon')
     {{-- Same addresses as /sitemap.xml --}}
