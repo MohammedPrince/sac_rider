@@ -29,6 +29,14 @@
                 </div>
                 <div class="page-actions">@yield('page-actions')</div>
             </div>
+            @unless (\App\Support\AppSwitch::isOn())
+                <div class="alert alert-danger">
+                    {{ __('admin.app_control.banner') }}
+                    @if (auth('admin')->user()->isSuperAdmin())
+                        <a href="{{ route('admin.app-control.edit') }}"><strong>{{ __('admin.app_control.title') }}</strong></a>
+                    @endif
+                </div>
+            @endunless
             @include('admin.partials.alerts')
             @yield('content')
             @include('admin.partials.footer')

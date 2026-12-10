@@ -61,6 +61,12 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
 - `tbl_rides` is filled by the rider API. `power_source` = `gps_estimate | power_meter | trainer`
   (`gps_estimate` power is estimated: label it so wherever the admin panel shows it).
 
+- "Add rider" (`RiderRepository::createRider`): the rider goes into `tbl_riders`; the registration answers
+  (skill, emergency contact, blood type, medical notes, address, passport, photo) go to the club's Baserow form
+  through `App\Support\Baserow\RegistrationForm` only and are never stored here. One transaction: if Baserow
+  refuses, the rider is rolled back. Field and option ids are constants there; update them if the form changes.
+  With an email, a setup code is made at once.
+
 ## Rider API (`routes/api.php`, prefix `/api/v1`)
 
 - The contract is `SAC_App/docs/RIDER_API.md` in the Flutter project: the app is written against its paths and
@@ -88,6 +94,11 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
   Rules live in `Repositories/Api/StravaRepository`; outdoor rides go up as GPX (`GpxBuilder`, same file as the
   app's `gpx_export.dart`), indoor rides as a manual activity. Slow uploads finish in the `FinishStravaUpload`
   job, so a queue worker must run (`php artisan queue:work`). `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET` in `.env` only.
+
+- App on/off (`App\Support\AppSwitch`, RIDER_API.md 4.11): `tbl_app_settings` holds the switch for every rider
+  (admin "App on / off", super_admin; `EnsureAppEnabled` on the api group answers 503 `app_disabled`, except
+  `GET /app/status`); `tbl_riders.app_enabled` turns it off for one rider (403 `app_disabled_rider`, checked by
+  `AppSwitch::ensureRiderAllowed` at every sign-in and in `rider.active`). Riders stay signed in.
 
 - Leaderboard (`Repositories/Api/LeaderboardRepository`, RIDER_API.md 4.10): this week as counted in Sudan (Saturday 00:00
   Africa/Khartoum; plans and reports keep Monday weeks),

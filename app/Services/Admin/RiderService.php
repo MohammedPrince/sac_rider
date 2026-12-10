@@ -6,6 +6,7 @@ use App\Models\Group;
 use App\Models\Rider;
 use App\Repositories\Admin\RiderRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 
 class RiderService
 {
@@ -28,6 +29,11 @@ class RiderService
         return $this->repository->getRider($id);
     }
 
+    public function createRider(array $data, UploadedFile $photo): array
+    {
+        return $this->repository->createRider($data, $photo);
+    }
+
     public function updateRider(int $id, array $data): array
     {
         return $this->repository->updateRider($id, $data);
@@ -36,6 +42,11 @@ class RiderService
     public function changeStatus(int $id, string $action, ?string $note): array
     {
         return $this->repository->changeStatus($id, $action, $note);
+    }
+
+    public function setAppAccess(int $id, bool $enabled): array
+    {
+        return $this->repository->setAppAccess($id, $enabled);
     }
 
     public function resetPassword(int $id): array

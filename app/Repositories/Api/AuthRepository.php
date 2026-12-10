@@ -5,6 +5,7 @@ namespace App\Repositories\Api;
 use App\Exceptions\ApiException;
 use App\Models\OtpCode;
 use App\Models\Rider;
+use App\Support\AppSwitch;
 use App\Support\ActivityLogger;
 use App\Support\Sms\SmsSender;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ class AuthRepository
         ];
     }
 
-    public function verifyCode(string $phone, string $code): array
+    public function verifyCode(string $phone, string $code, ?string $deviceId = null): array
     {
         $otp = OtpCode::where('phone', $phone)->latest('id')->first();
 
@@ -74,15 +75,16 @@ class AuthRepository
 
         // The account may have changed since the code was sent.
         $rider = $this->signInAllowed($phone);
+        $this->onlyThisPhone($rider, $deviceId);
 
-        return $this->issueToken($rider, 'code', fn() => OtpCode::where('phone', $phone)->delete());
+        return $this->issueToken($rider, 'code', $deviceId, fn() => OtpCode::where('phone', $phone)->delete());
     }
 
     /**
      * Email + password, as set by the club in the admin panel. A wrong email and a wrong password get the
      * same answer, so the API does not tell who is a member. Never log the email or the password.
      */
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password, ?string $deviceId = null): array
     {
         $email = mb_strtolower(trim($email));
         $rider = Rider::where('email', $email)->first();
@@ -95,11 +97,10 @@ class AuthRepository
             throw $this->invalidCredentials();
         }
         // Only after the right password: the account's status is not shown to guessers.
-        if ($rider->isBlocked()) {
-            throw ApiException::make(403, 'account_' . $rider->status);
-        }
+        AppSwitch::ensureRiderAllowed($rider);
+        $this->onlyThisPhone($rider, $deviceId);
 
-        return $this->issueToken($rider, 'password', function () use ($rider, $password) {
+        return $this->issueToken($rider, 'password', $deviceId, function () use ($rider, $password) {
             if (Hash::needsRehash($rider->password)) {
                 $rider->password = $password; // "hashed" cast
             }
@@ -117,13 +118,14 @@ class AuthRepository
 
     /**
      * Step 2: the same email + code with the new password. Sets it, spends the code, signs out any other phone
-     * and signs this one in.
+     * and signs this one in. The setup code comes from the club, so this is also how a rider moves to a new
+     * phone (old phone lost or changed): the club presses "Reset password".
      */
-    public function setPassword(string $email, string $code, string $password): array
+    public function setPassword(string $email, string $code, string $password, ?string $deviceId = null): array
     {
         $rider = $this->riderForSetupCode($email, $code);
 
-        return $this->issueToken($rider, 'setup_code', function () use ($rider, $password) {
+        return $this->issueToken($rider, 'setup_code', $deviceId, function () use ($rider, $password) {
             $rider->tokens()->delete();
             $rider->forceFill([
                 'password' => $password, // "hashed" cast
@@ -151,9 +153,7 @@ class AuthRepository
             Rider::whereKey($rider->id)->increment('setup_code_attempts');
             throw $this->invalidSetupCode();
         }
-        if ($rider->isBlocked()) {
-            throw ApiException::make(403, 'account_' . $rider->status);
-        }
+        AppSwitch::ensureRiderAllowed($rider);
 
         return $rider;
     }
@@ -168,18 +168,23 @@ class AuthRepository
      *
      * @return array{success: bool, token?: string, expires_at?: \Illuminate\Support\Carbon, rider?: Rider}
      */
-    private function issueToken(Rider $rider, string $method, ?callable $before = null): array
+    private function issueToken(Rider $rider, string $method, ?string $deviceId, ?callable $before = null): array
     {
         $expiresAt = now()->addDays(max(1, (int) config('services.rider_api.token_days', 365)));
+        $name = self::tokenName($deviceId);
 
         try {
-            $token = DB::transaction(function () use ($rider, $before, $expiresAt) {
+            $token = DB::transaction(function () use ($rider, $before, $expiresAt, $name) {
                 if ($before) {
                     $before();
                 }
+                // Signing in again on the same phone (reinstalled app, lost token) replaces its old session.
+                if ($name !== self::UNKNOWN_PHONE) {
+                    $rider->tokens()->where('name', $name)->delete();
+                }
                 $rider->forceFill(['last_login_at' => now()])->save();
 
-                return $rider->createToken('mobile', ['*'], $expiresAt)->plainTextToken;
+                return $rider->createToken($name, ['*'], $expiresAt)->plainTextToken;
             });
         } catch (Throwable $e) {
             report($e);
@@ -197,6 +202,38 @@ class AuthRepository
         );
 
         return ['success' => true, 'token' => $token, 'expires_at' => $expiresAt, 'rider' => $rider];
+    }
+
+    /** Token name for a session from a phone the app did not identify (older app versions). */
+    private const UNKNOWN_PHONE = 'mobile';
+
+    /**
+     * One phone per rider. The app sends its Android ID as device_id; the token is named after a hash of it,
+     * so the raw ID is never stored. Sessions that have expired do not count.
+     */
+    private static function tokenName(?string $deviceId): string
+    {
+        $deviceId = trim((string) $deviceId);
+
+        return $deviceId === '' ? self::UNKNOWN_PHONE : 'mobile:' . substr(hash('sha256', $deviceId), 0, 40);
+    }
+
+    /**
+     * 409 signed_in_elsewhere when the rider is signed in on another phone. Only checked after the right
+     * password or code, so it tells nothing to guessers. The rider signs out on the old phone, or the club
+     * presses "Reset password" (lost phone), which signs out every phone.
+     */
+    private function onlyThisPhone(Rider $rider, ?string $deviceId): void
+    {
+        $name = self::tokenName($deviceId);
+        $elsewhere = $rider->tokens()
+            ->where(fn($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->when($name !== self::UNKNOWN_PHONE, fn($q) => $q->where('name', '!=', $name))
+            ->exists();
+
+        if ($elsewhere) {
+            throw ApiException::make(409, 'signed_in_elsewhere');
+        }
     }
 
     private function invalidCredentials(): ApiException
@@ -228,9 +265,7 @@ class AuthRepository
         if (!$rider) {
             throw ApiException::make(404, 'not_registered');
         }
-        if ($rider->isBlocked()) {
-            throw ApiException::make(403, 'account_' . $rider->status);
-        }
+        AppSwitch::ensureRiderAllowed($rider);
 
         return $rider;
     }

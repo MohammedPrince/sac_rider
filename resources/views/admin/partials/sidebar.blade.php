@@ -42,6 +42,7 @@
         @if ($me->isSuperAdmin())
             <div class="nav-section">
                 <p>{{ __('admin.nav.system') }}</p>
+                <a href="{{ route('admin.app-control.edit') }}" class="{{ $link('admin.app-control.edit', 'admin.app-control.*') }}">{{ __('admin.nav.app_control') }}</a>
                 <a href="{{ route('admin.admins.index') }}" class="{{ $link('admin.admins.index', 'admin.admins.*') }}">{{ __('admin.nav.admins') }}</a>
                 <a href="{{ route('admin.logs.index') }}" class="{{ $link('admin.logs.index', 'admin.logs.*') }}">{{ __('admin.nav.logs') }}</a>
             </div>

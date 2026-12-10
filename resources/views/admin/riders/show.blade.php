@@ -173,6 +173,26 @@
                 </div>
             </section>
 
+            <section class="panel" id="app-switch">
+                <div class="panel-heading">
+                    <h2>{{ __('admin.riders.app_switch') }}</h2>
+                    <span class="pill {{ $rider->app_enabled ? 'pill-green' : 'pill-red' }}">{{ $rider->app_enabled ? __('admin.app_control.is_on') : __('admin.app_control.is_off') }}</span>
+                </div>
+                <div class="panel-body stack">
+                    <p style="margin:0">{{ $rider->app_enabled ? __('admin.riders.app_on_text') : __('admin.riders.app_off_text') }}</p>
+                    @if (auth('admin')->user()->canEdit())
+                        <form method="POST" action="{{ route('admin.riders.app-access', $rider->id) }}"
+                              @if ($rider->app_enabled) data-confirm="{{ __('admin.riders.confirm_app_off') }}" @endif>
+                            @csrf
+                            <input type="hidden" name="enabled" value="{{ $rider->app_enabled ? '0' : '1' }}">
+                            <button type="submit" class="btn {{ $rider->app_enabled ? 'btn-danger' : 'btn-success' }}">
+                                {{ $rider->app_enabled ? __('admin.riders.turn_app_off') : __('admin.riders.turn_app_on') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </section>
+
             @if (auth('admin')->user()->isSuperAdmin())
                 <div>
                     <form method="POST" action="{{ route('admin.riders.destroy', $rider->id) }}" data-confirm="{{ __('admin.common.confirm_delete') }}">

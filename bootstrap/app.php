@@ -4,6 +4,7 @@ use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\CountVisit;
 use App\Http\Middleware\EnsureAdminAuthenticated;
 use App\Http\Middleware\EnsureAdminRole;
+use App\Http\Middleware\EnsureAppEnabled;
 use App\Http\Middleware\EnsureRiderActive;
 use App\Http\Middleware\EnsureRiderApproved;
 use App\Http\Middleware\SetApiLocale;
@@ -44,6 +45,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The rider app: language from Accept-Language.
         $middleware->api(prepend: [
             SetApiLocale::class,
+        ]);
+        // The club can turn the app off for everyone (503 app_disabled; GET /app/status still answers).
+        $middleware->api(append: [
+            EnsureAppEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

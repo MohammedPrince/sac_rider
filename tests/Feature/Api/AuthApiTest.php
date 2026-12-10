@@ -132,15 +132,72 @@ class AuthApiTest extends ApiTestCase
         $this->assertSame('new@sac.test', $rider->email);
         $this->assertSame(0, $rider->tokens()->count(), 'A new password signs out every phone.');
 
-        $this->api('POST', 'rider/login', ['email' => 'new@sac.test', 'password' => 'new-pass-12'])->assertOk();
+        $login = ['email' => 'new@sac.test', 'password' => 'new-pass-12', 'device_id' => 'phone-a'];
+        $this->api('POST', 'rider/login', $login)->assertOk();
 
-        // Saving the form with the password left blank keeps it.
+        // Saving the form with the password left blank keeps it (and keeps the phone signed in).
         $this->actingAs($admin, 'admin')->put(route('admin.riders.update', $rider->id), [
             'full_name' => $rider->full_name, 'phone' => $rider->phone, 'email' => 'new@sac.test',
             'bike_type' => 'road', 'language' => 'ar',
         ])->assertSessionHasNoErrors();
-        $this->api('POST', 'rider/login', ['email' => 'new@sac.test', 'password' => 'new-pass-12'])->assertOk();
-        $this->assertSame(2, $rider->tokens()->count());
+        $this->assertSame(1, $rider->tokens()->count());
+        $this->api('POST', 'rider/login', $login)->assertOk();
+        $this->assertSame(1, $rider->tokens()->count(), 'Signing in again on the same phone replaces its session.');
+    }
+
+    public function test_a_rider_is_signed_in_on_one_phone_only(): void
+    {
+        $rider = $this->rider('approved', ['email' => 'one@sac.test', 'password' => 'secret-pass-1']);
+        $login = fn(?string $device) => ['email' => 'one@sac.test', 'password' => 'secret-pass-1'] + ($device ? ['device_id' => $device] : []);
+
+        $this->api('POST', 'rider/login', $login('phone-a'))->assertOk();
+        $this->assertStringNotContainsString('phone-a', $rider->tokens()->first()->name, 'The raw device id is not stored.');
+
+        // Another phone, or an app that does not say which phone, is refused (after the right password only).
+        foreach (['phone-b', null] as $device) {
+            $this->api('POST', 'rider/login', $login($device), null, 'ar')
+                ->assertStatus(409)
+                ->assertJsonPath('reason', 'signed_in_elsewhere')
+                ->assertJsonPath('message', __('api.errors.signed_in_elsewhere', [], 'ar'));
+        }
+        $this->api('POST', 'rider/login', ['email' => 'one@sac.test', 'password' => 'wrong-pass', 'device_id' => 'phone-b'])
+            ->assertUnprocessable()->assertJsonPath('reason', 'invalid_credentials');
+
+        // The same phone again (app reinstalled): allowed, one session.
+        $this->api('POST', 'rider/login', $login('phone-a'))->assertOk();
+        $this->assertSame(1, $rider->tokens()->count());
+    }
+
+    public function test_the_code_sign_in_is_one_phone_only_too(): void
+    {
+        $rider = $this->rider('approved');
+        $rider->createToken('mobile:' . substr(hash('sha256', 'phone-a'), 0, 40), ['*'], now()->addYear());
+
+        $this->api('POST', 'rider/otp/request', ['phone' => $rider->phone])->assertOk();
+        $this->api('POST', 'rider/otp/verify', ['phone' => $rider->phone, 'code' => $this->sms->lastCode(), 'device_id' => 'phone-b'])
+            ->assertStatus(409)->assertJsonPath('reason', 'signed_in_elsewhere');
+        $this->assertSame(1, $rider->tokens()->count());
+    }
+
+    public function test_an_expired_session_does_not_block_a_new_phone(): void
+    {
+        $rider = $this->rider('approved', ['email' => 'old@sac.test', 'password' => 'secret-pass-1']);
+        $rider->createToken('mobile:old', ['*'], now()->subMinute());
+
+        $this->api('POST', 'rider/login', ['email' => 'old@sac.test', 'password' => 'secret-pass-1', 'device_id' => 'phone-c'])
+            ->assertOk();
+    }
+
+    public function test_signing_out_on_the_old_phone_lets_a_new_phone_sign_in(): void
+    {
+        $this->rider('approved', ['email' => 'move@sac.test', 'password' => 'secret-pass-1']);
+        $login = ['email' => 'move@sac.test', 'password' => 'secret-pass-1'];
+
+        $token = $this->api('POST', 'rider/login', $login + ['device_id' => 'old-phone'])->json('data.token');
+        $this->postJson('/api/v1/rider/logout', [], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        $this->api('POST', 'rider/login', $login + ['device_id' => 'new-phone'])->assertOk();
     }
 
     public function test_an_unknown_phone_is_told_to_fill_in_the_join_form(): void

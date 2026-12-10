@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AnnouncementController;
+use App\Http\Controllers\Api\V1\AppStatusController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EnrolmentController;
 use App\Http\Controllers\Api\V1\LeaderboardController;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 | Rider API v1, prefix /api/v1 (bootstrap/app.php). Contract: SAC_App/docs/RIDER_API.md.
 | Every 2xx answer is {"data": ...}; errors are {"message", "reason", "errors"} (ApiExceptionRenderer).
 */
+
+// Is the app on? Token optional. Answers even while the club has turned the app off (EnsureAppEnabled skips it).
+Route::get('app/status', [AppStatusController::class, 'show'])->middleware('throttle:rider-api');
 
 // Sign-in with email + password (no token). Tokens last 1 year (services.rider_api.token_days).
 Route::post('rider/login', [AuthController::class, 'login'])->middleware('throttle:rider-login');

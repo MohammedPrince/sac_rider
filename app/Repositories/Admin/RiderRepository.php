@@ -6,7 +6,10 @@ use App\Models\Group;
 use App\Models\Rider;
 use App\Repositories\Api\StravaRepository;
 use App\Support\ActivityLogger;
+use App\Support\Baserow\RegistrationForm;
+use App\Support\Baserow\RegistrationFormException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +18,63 @@ use Throwable;
 
 class RiderRepository
 {
-    public function __construct(protected StravaRepository $strava)
+    /** Registration answers that go to the Baserow form only and are never saved in tbl_riders. */
+    public const REGISTRATION_ONLY = ['skill_level', 'emergency_name', 'emergency_phone', 'blood_type', 'medical_notes',
+        'address', 'has_passport', 'passport_expiry', 'photo', 'terms'];
+
+    public function __construct(protected StravaRepository $strava, protected RegistrationForm $registrationForm)
     {
+    }
+
+    /**
+     * The club adds a member: the rider goes into tbl_riders and the full registration (with the photo) goes to the
+     * club's Baserow form. Both or neither: if Baserow refuses, the new rider is rolled back. With an email, a setup
+     * code is made at once so the rider can sign in for the first time.
+     *
+     * @return array{success: bool, message: string, id?: int, code?: ?string}
+     */
+    public function createRider(array $data, UploadedFile $photo): array
+    {
+        try {
+            $rider = DB::transaction(function () use ($data, $photo) {
+                $rider = new Rider(Arr::except($data, [...self::REGISTRATION_ONLY, 'group_ids', 'status']));
+                $rider->email = isset($data['email']) ? mb_strtolower(trim($data['email'])) : null;
+                $rider->city = RegistrationForm::CITY_NAMES[$data['city']];
+                $rider->status = $data['status'];
+                if ($rider->status === 'approved') {
+                    $rider->approved_at = now();
+                    $rider->approved_by = Auth::guard('admin')->id();
+                }
+                $rider->save();
+                $rider->groups()->sync($data['group_ids'] ?? []);
+
+                $this->registrationForm->submit(['email' => $rider->email] + $data, $photo);
+
+                return $rider;
+            });
+        } catch (RegistrationFormException $e) {
+            report($e);
+
+            return ['success' => false, 'message' => __('admin.riders.registration_failed')];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['success' => false, 'message' => __('admin.common.save_failed')];
+        }
+
+        ActivityLogger::log('rider_added', "Added rider \"{$rider->full_name}\" and sent the registration form", $rider);
+
+        $code = null;
+        if ($rider->email) {
+            $code = $this->resetPassword($rider->id)['code'] ?? null;
+        }
+
+        return [
+            'success' => true,
+            'message' => __($code ? 'admin.riders.added_with_code' : 'admin.riders.added'),
+            'id' => $rider->id,
+            'code' => $code,
+        ];
     }
 
     public function getRiders(?string $status, ?string $search, int $perPage = 15): LengthAwarePaginator
@@ -151,6 +209,22 @@ class RiderRepository
             );
 
             return ['success' => true, 'message' => __('admin.riders.setup_code_made'), 'code' => $code];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['success' => false, 'message' => __('admin.common.save_failed')];
+        }
+    }
+
+    /** The app on/off for one rider. Off: every request answers 403 app_disabled_rider; the rider stays signed in. */
+    public function setAppAccess(int $id, bool $enabled): array
+    {
+        try {
+            $rider = Rider::findOrFail($id);
+            $rider->app_enabled = $enabled;
+            $rider->save();
+
+            return ['success' => true, 'message' => __($enabled ? 'admin.riders.app_turned_on' : 'admin.riders.app_turned_off')];
         } catch (Throwable $e) {
             report($e);
 

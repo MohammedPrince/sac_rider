@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\AppControlController;
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GroupController;
@@ -61,9 +62,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/{id}', 'show')->whereNumber('id')->name('show');
 
             Route::middleware('admin.role:super_admin,coach')->group(function () {
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
                 Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
                 Route::put('/{id}', 'update')->whereNumber('id')->name('update');
                 Route::post('/{id}/status', 'changeStatus')->whereNumber('id')->name('status');
+                Route::post('/{id}/app-access', 'appAccess')->whereNumber('id')->name('app-access');
                 Route::post('/{id}/reset-password', 'resetPassword')->whereNumber('id')->name('reset-password');
                 Route::delete('/{id}', 'destroy')->whereNumber('id')->middleware('admin.role:super_admin')->name('destroy');
             });
@@ -144,6 +148,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::post('/{id}/resend', 'resend')->whereNumber('id')->middleware('throttle:10,1')->name('resend');
                 Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
             });
+        });
+
+        // Rider app on/off for every rider: super admins only
+        Route::middleware('admin.role:super_admin')->controller(AppControlController::class)->prefix('app-control')->name('app-control.')->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
         });
 
         // Admin accounts and activity log: super admins only

@@ -54,6 +54,7 @@ class RiderSetupTest extends ApiTestCase
         // Step 2: create the password; answers like login.
         $response = $this->api('POST', 'rider/setup/password', [
             'email' => 'new@sac.test', 'code' => $code, 'password' => 'my-own-pass', 'password_confirmation' => 'my-own-pass',
+            'device_id' => 'phone-a',
         ])->assertOk()
             ->assertJsonPath('data.rider.id', $rider->id)
             ->assertJsonPath('data.rider.status', 'pending');
@@ -66,7 +67,11 @@ class RiderSetupTest extends ApiTestCase
         // The code works once; the new password works from now on.
         $this->api('POST', 'rider/setup/check', ['email' => 'new@sac.test', 'code' => $code])
             ->assertUnprocessable()->assertJsonPath('reason', 'invalid_setup_code');
-        $this->api('POST', 'rider/login', ['email' => 'new@sac.test', 'password' => 'my-own-pass'])->assertOk();
+        $this->api('POST', 'rider/login', ['email' => 'new@sac.test', 'password' => 'my-own-pass', 'device_id' => 'phone-a'])
+            ->assertOk();
+        // On another phone only after signing out here, or after a reset by the club.
+        $this->api('POST', 'rider/login', ['email' => 'new@sac.test', 'password' => 'my-own-pass', 'device_id' => 'phone-b'])
+            ->assertStatus(409)->assertJsonPath('reason', 'signed_in_elsewhere');
 
         // Nothing about the code reaches the activity log.
         $logged = ActivityLog::query()->get()->map(fn($log) => json_encode($log->properties) . $log->description)->join("\n");

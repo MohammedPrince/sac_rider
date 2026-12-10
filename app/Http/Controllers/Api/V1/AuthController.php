@@ -31,9 +31,10 @@ class AuthController extends ApiController
         $data = $request->validate([
             'phone' => self::PHONE_RULE,
             'code' => ['required', 'string', 'regex:/^\d{6}$/'],
+            'device_id' => self::DEVICE_RULE,
         ]);
 
-        $result = $this->ensureSuccess($this->service->verifyCode($data['phone'], $data['code']));
+        $result = $this->ensureSuccess($this->service->verifyCode($data['phone'], $data['code'], $data['device_id'] ?? null));
 
         return $this->signedIn($request, $result);
     }
@@ -43,9 +44,10 @@ class AuthController extends ApiController
         $data = $request->validate([
             'email' => ['required', 'string', 'email', 'max:191'],
             'password' => ['required', 'string', 'max:255'],
+            'device_id' => self::DEVICE_RULE,
         ]);
 
-        $result = $this->ensureSuccess($this->service->login($data['email'], $data['password']));
+        $result = $this->ensureSuccess($this->service->login($data['email'], $data['password'], $data['device_id'] ?? null));
 
         return $this->signedIn($request, $result);
     }
@@ -64,12 +66,18 @@ class AuthController extends ApiController
     {
         $data = $request->validate(self::SETUP_RULES + [
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+            'device_id' => self::DEVICE_RULE,
         ]);
 
-        $result = $this->ensureSuccess($this->service->setPassword($data['email'], $data['code'], $data['password']));
+        $result = $this->ensureSuccess(
+            $this->service->setPassword($data['email'], $data['code'], $data['password'], $data['device_id'] ?? null)
+        );
 
         return $this->signedIn($request, $result);
     }
+
+    /** The phone's own id (Android ID): one phone per rider. Optional for older app versions. */
+    private const DEVICE_RULE = ['nullable', 'string', 'max:128'];
 
     private const SETUP_RULES = [
         'email' => ['required', 'string', 'email', 'max:191'],

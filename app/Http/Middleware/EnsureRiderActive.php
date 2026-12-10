@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Exceptions\ApiException;
 use App\Models\Rider;
+use App\Support\AppSwitch;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -23,9 +23,8 @@ class EnsureRiderActive
             throw new AuthenticationException();
         }
 
-        if ($rider->isBlocked()) {
-            throw ApiException::make(403, 'account_' . $rider->status);
-        }
+        // Rejected / suspended (403 account_*), or the club turned the app off for this rider (403 app_disabled_rider).
+        AppSwitch::ensureRiderAllowed($rider);
 
         return $next($request);
     }

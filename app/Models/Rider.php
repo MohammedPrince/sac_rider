@@ -49,6 +49,7 @@ class Rider extends Model
     {
         return [
             'password' => 'hashed',
+            'app_enabled' => 'boolean',
             'setup_code_expires_at' => 'datetime',
             'birth_date' => 'date',
             'weight_kg' => 'decimal:1',

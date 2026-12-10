@@ -16,14 +16,14 @@ class AuthService
         return $this->repository->requestCode($phone);
     }
 
-    public function verifyCode(string $phone, string $code): array
+    public function verifyCode(string $phone, string $code, ?string $deviceId = null): array
     {
-        return $this->repository->verifyCode($phone, $code);
+        return $this->repository->verifyCode($phone, $code, $deviceId);
     }
 
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password, ?string $deviceId = null): array
     {
-        return $this->repository->login($email, $password);
+        return $this->repository->login($email, $password, $deviceId);
     }
 
     public function checkSetupCode(string $email, string $code): void
@@ -31,9 +31,9 @@ class AuthService
         $this->repository->checkSetupCode($email, $code);
     }
 
-    public function setPassword(string $email, string $code, string $password): array
+    public function setPassword(string $email, string $code, string $password, ?string $deviceId = null): array
     {
-        return $this->repository->setPassword($email, $code, $password);
+        return $this->repository->setPassword($email, $code, $password, $deviceId);
     }
 
     public function logout(Rider $rider, ?string $deviceToken = null): void

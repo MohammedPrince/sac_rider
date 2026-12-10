@@ -3,6 +3,11 @@
 @section('eyebrow', __('admin.riders.eyebrow'))
 @section('page-title', __('admin.riders.title'))
 @section('page-description', __('admin.riders.description'))
+@section('page-actions')
+    @if (auth('admin')->user()->canEdit())
+        <a href="{{ route('admin.riders.create') }}" class="btn btn-primary">{{ __('admin.riders.add') }}</a>
+    @endif
+@endsection
 @section('content')
     <div class="filter-bar">
         <nav class="tabs" aria-label="{{ __('admin.common.status') }}">
@@ -47,7 +52,10 @@
                             <td>{{ $rider->city ?: '—' }}</td>
                             <td dir="ltr">{{ $rider->ftp_watts ? $rider->ftp_watts . ' W' : '—' }}</td>
                             <td>{{ $rider->rides_count }}</td>
-                            <td>@include('admin.partials.status-pill', ['status' => $rider->status])</td>
+                            <td>
+                                @include('admin.partials.status-pill', ['status' => $rider->status])
+                                @unless ($rider->app_enabled)<span class="pill pill-red">{{ __('admin.riders.app_off_pill') }}</span>@endunless
+                            </td>
                             <td class="muted">{{ $rider->created_at->format('Y-m-d') }}</td>
                             <td>
                                 <div class="row-actions">
