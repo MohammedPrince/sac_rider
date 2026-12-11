@@ -42,6 +42,78 @@
         @endunless
     </section>
 
+    {{-- Push notifications --}}
+    @php
+        $fcm = $push['driver'] === 'fcm';
+        $projectOk = $push['credentials_ok'] && $push['project'] === $push['app_project'];
+    @endphp
+    <section class="panel" id="push">
+        <div class="panel-heading">
+            <div><h2>{{ __('admin.server.push_title') }}</h2><p>{{ __('admin.server.push_hint') }}</p></div>
+            <span class="pill {{ $fcm && $projectOk && $push['devices'] ? 'pill-green' : 'pill-red' }}">
+                {{ $fcm && $projectOk && $push['devices'] ? __('admin.server.push_ready') : __('admin.server.push_not_ready') }}
+            </span>
+        </div>
+        <dl class="facts panel-body">
+            <div><dt>{{ __('admin.server.push_driver') }}</dt><dd>{!! $yes($fcm, 'fcm', $push['driver'] ?: '—') !!}</dd></div>
+            <div><dt>{{ __('admin.server.push_key') }}</dt><dd>
+                {!! $yes($push['credentials_ok'], __('admin.server.push_key_ok'), __('admin.server.push_key_missing')) !!}
+                @if ($push['project'])
+                    <span class="muted" dir="ltr">{{ $push['project'] }}</span>
+                @endif</dd></div>
+            <div><dt>{{ __('admin.server.push_project') }}</dt><dd>
+                {!! $yes($projectOk, __('admin.server.push_project_match'), __('admin.server.push_project_mismatch', ['app' => $push['app_project']])) !!}</dd></div>
+            <div><dt>{{ __('admin.server.push_devices') }}</dt><dd>{{ __('admin.server.push_devices_value', ['devices' => $push['devices'], 'riders' => $push['riders_with_device']]) }}</dd></div>
+            <div style="grid-column:1/-1"><dt>{{ __('admin.server.push_last_error') }}</dt><dd dir="ltr" class="ltr">
+                @if ($push['last_error'])
+                    <span class="text-danger">{{ $push['last_error']['error'] }}</span>
+                    <span class="muted">· {{ \Illuminate\Support\Carbon::createFromTimestamp($push['last_error']['at'])->diffForHumans() }}</span>
+                @else
+                    —
+                @endif</dd></div>
+        </dl>
+
+        @foreach (array_filter([
+            !$fcm ? __('admin.server.push_fix_driver') : null,
+            $fcm && !$push['credentials_ok'] ? __('admin.server.push_fix_key') : null,
+            $push['credentials_ok'] && !$projectOk ? __('admin.server.push_fix_project', ['app' => $push['app_project']]) : null,
+            !$push['devices'] ? __('admin.server.push_fix_devices') : null,
+        ]) as $fix)
+            <div class="panel-body" style="padding-top:0"><div class="alert alert-warning" style="margin:0">{{ $fix }}</div></div>
+        @endforeach
+
+        <div class="panel-body stack" style="padding-top:0">
+            @if ($push['test_riders']->isNotEmpty())
+                <form method="POST" action="{{ route('admin.server-tools.push-test') }}" class="filter-bar">
+                    @csrf
+                    <select class="form-control" name="rider_id" style="max-width:320px" aria-label="{{ __('admin.riders.name') }}">
+                        @foreach ($push['test_riders'] as $r)<option value="{{ $r->id }}">{{ $r->full_name }}</option>@endforeach
+                    </select>
+                    <button type="submit" class="btn btn-primary">{{ __('admin.server.push_test') }}</button>
+                    <small class="muted">{{ __('admin.server.push_test_hint') }}</small>
+                </form>
+            @endif
+
+            @if ($push['recent']->isNotEmpty())
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>{{ __('admin.server.push_recent') }}</th><th>{{ __('admin.common.status') }}</th><th>{{ __('admin.server.push_devices') }}</th><th>{{ __('admin.server.made') }}</th></tr></thead>
+                        <tbody>
+                            @foreach ($push['recent'] as $n)
+                                <tr>
+                                    <td>{{ $n->tr('title') }}</td>
+                                    <td><span class="pill {{ $n->status === 'sent' ? 'pill-green' : ($n->status === 'failed' ? 'pill-red' : 'pill-orange') }}">{{ $n->status }}</span></td>
+                                    <td dir="ltr">{{ __('admin.server.push_counts', ['sent' => $n->push_sent, 'devices' => $n->devices_count, 'failed' => $n->push_failed]) }}</td>
+                                    <td class="muted">{{ $n->created_at->diffForHumans() }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </section>
+
     {{-- Commands --}}
     <section class="panel" id="commands">
         <div class="panel-heading"><div><h2>{{ __('admin.server.commands_title') }}</h2><p>{{ __('admin.server.commands_hint') }}</p></div></div>

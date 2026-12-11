@@ -24,6 +24,8 @@ class NotificationController extends Controller
         return view('admin.notifications.index', [
             'notifications' => $notifications,
             'pushMissing' => FcmPushSender::credentialsMissing(),
+            // PUSH_DRIVER=log: messages reach the app inbox only, never the phone's notification centre.
+            'pushLogOnly' => config('services.push.driver') !== 'fcm',
         ]);
     }
 

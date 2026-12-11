@@ -2,7 +2,12 @@
 
 namespace App\Repositories\Admin;
 
+use App\Models\Notification;
+use App\Models\Rider;
+use App\Models\RiderDevice;
 use App\Support\ActivityLogger;
+use App\Support\Push\FcmPushSender;
+use App\Support\Push\PushSender;
 use App\Support\Server\DatabaseBackup;
 use App\Support\Server\LogReader;
 use Illuminate\Support\Facades\Artisan;
@@ -123,6 +128,81 @@ class ServerToolsRepository
         }
 
         return null;
+    }
+
+    // ---- Push notifications ----------------------------------------------------------------------------------
+
+    /**
+     * Why a push may not reach phones: the driver, the Firebase key, phones that registered, the last messages and
+     * the last refusal from FCM. Never a token.
+     */
+    public function pushStatus(): array
+    {
+        $project = FcmPushSender::projectId();
+
+        return [
+            'driver' => (string) config('services.push.driver'),
+            'credentials_ok' => $project !== null,
+            'project' => $project,
+            'app_project' => (string) config('services.push.app_project'),
+            'devices' => RiderDevice::where('is_active', true)->count(),
+            'riders_with_device' => RiderDevice::where('is_active', true)->distinct()->count('rider_id'),
+            'last_error' => FcmPushSender::lastError(),
+            'recent' => Notification::latest('id')->limit(5)
+                ->get(['id', 'title_en', 'title_ar', 'status', 'devices_count', 'push_sent', 'push_failed', 'created_at']),
+            'test_riders' => Rider::whereHas('devices', fn($q) => $q->where('is_active', true))
+                ->orderBy('full_name')->get(['id', 'full_name']),
+        ];
+    }
+
+    /**
+     * Sends a test push to one rider's phones right now (not through the queue, no inbox row) and says what FCM
+     * answered.
+     */
+    public function testPush(int $riderId): array
+    {
+        try {
+            $rider = Rider::findOrFail($riderId);
+            $devices = $rider->devices()->where('is_active', true)->get(['id', 'fcm_token', 'lang']);
+            if ($devices->isEmpty()) {
+                return ['success' => false, 'message' => __('admin.server.push_no_device')];
+            }
+
+            Cache::forget(FcmPushSender::LAST_ERROR_KEY);
+            $counts = [PushSender::SENT => 0, PushSender::INVALID => 0, PushSender::FAILED => 0];
+            foreach ($devices as $device) {
+                $en = $device->lang === 'en';
+                $status = app(PushSender::class)->send(
+                    [$device->id => $device->fcm_token],
+                    $en ? 'SAC Rider: test notification' : 'SAC Rider: إشعار تجريبي',
+                    $en ? 'If you can read this, push notifications work.' : 'إذا ظهر لك هذا الإشعار فالإشعارات تعمل.',
+                    ['type' => 'test'],
+                )[$device->id] ?? PushSender::FAILED;
+                if ($status === PushSender::INVALID) {
+                    RiderDevice::whereKey($device->id)->update(['is_active' => false]);
+                }
+                $counts[$status]++;
+            }
+
+            ActivityLogger::log('server_push_test', "Sent a test push to rider \"{$rider->full_name}\"", $rider, $counts, null, 'system');
+
+            $fcm = config('services.push.driver') === 'fcm';
+            $message = __('admin.server.push_test_result', [
+                'sent' => $counts[PushSender::SENT], 'devices' => $devices->count(),
+                'invalid' => $counts[PushSender::INVALID], 'failed' => $counts[PushSender::FAILED],
+            ]);
+            if (!$fcm) {
+                $message .= ' ' . __('admin.server.push_log_driver');
+            } elseif ($error = FcmPushSender::lastError()) {
+                $message .= ' FCM: ' . $error['error'];
+            }
+
+            return ['success' => $fcm && $counts[PushSender::SENT] > 0, 'message' => $message];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['success' => false, 'message' => __('admin.server.push_test_failed') . ' ' . Str::limit($e->getMessage(), 200)];
+        }
     }
 
     // ---- Backups -----------------------------------------------------------------------------------------------

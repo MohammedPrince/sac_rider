@@ -22,6 +22,9 @@ class FcmPushSender implements PushSender
     private const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
     private const CONCURRENCY = 25;
 
+    /** Cache key of the last FCM refusal, for Server tools (HTTP status and error code only: never a token). */
+    public const LAST_ERROR_KEY = 'push:last_error';
+
     private ?array $credentials = null;
 
     public function __construct(private readonly string $credentialsPath)
@@ -75,6 +78,7 @@ class FcmPushSender implements PushSender
         }
 
         $code = $response->json('error.details.0.errorCode') ?? $response->json('error.status');
+        self::rememberError('HTTP ' . $response->status() . ($code ? ' ' . $code : ''));
 
         return $response->status() === 404 || in_array($code, ['UNREGISTERED', 'INVALID_ARGUMENT'], true)
             ? self::INVALID
@@ -107,7 +111,9 @@ class FcmPushSender implements PushSender
                 'assertion' => implode('.', $segments),
             ]);
             if (!$response->successful() || !$response->json('access_token')) {
-                throw new RuntimeException('FCM: Google refused the service account (HTTP ' . $response->status() . ').');
+                $error = 'FCM: Google refused the service account (HTTP ' . $response->status() . ').';
+                self::rememberError($error);
+                throw new RuntimeException($error);
             }
 
             return $response->json('access_token');
@@ -118,6 +124,32 @@ class FcmPushSender implements PushSender
     public static function resolvePath(string $path): string
     {
         return $path !== '' && !preg_match('/^([A-Za-z]:)?[\\\\\/]/', $path) ? base_path($path) : $path;
+    }
+
+    private static function rememberError(string $error): void
+    {
+        try {
+            Cache::put(self::LAST_ERROR_KEY, ['error' => $error, 'at' => time()], now()->addDays(7));
+        } catch (Throwable) {
+        }
+    }
+
+    /** @return array{error: string, at: int}|null */
+    public static function lastError(): ?array
+    {
+        return Cache::get(self::LAST_ERROR_KEY);
+    }
+
+    /** The Firebase project the service account belongs to (not the key), or null. */
+    public static function projectId(): ?string
+    {
+        $path = self::resolvePath((string) config('services.push.fcm_credentials'));
+        if (!is_readable($path)) {
+            return null;
+        }
+        $json = json_decode((string) @file_get_contents($path), true);
+
+        return is_array($json) ? ($json['project_id'] ?? null) : null;
     }
 
     /** For the admin panel: is the service-account file there? (Does not read the key.) */
@@ -138,10 +170,12 @@ class FcmPushSender implements PushSender
         try {
             $json = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
         } catch (Throwable) {
+            self::rememberError('FCM_CREDENTIALS file missing or not JSON');
             throw new RuntimeException('FCM: FCM_CREDENTIALS does not point to a readable service-account JSON file.');
         }
         foreach (['project_id', 'client_email', 'private_key'] as $key) {
             if (empty($json[$key])) {
+                self::rememberError("Service-account file has no {$key}");
                 throw new RuntimeException("FCM: the service-account file has no {$key}.");
             }
         }

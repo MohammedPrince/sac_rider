@@ -23,6 +23,7 @@ class ServerToolsController extends Controller
             'overview' => $this->service->overview(),
             'backups' => $this->service->backups(),
             'jobs' => $this->service->jobs(),
+            'push' => $this->service->pushStatus(),
             'commands' => ServerToolsRepository::COMMANDS,
         ]);
     }
@@ -35,6 +36,15 @@ class ServerToolsController extends Controller
         return redirect()->to(route('admin.server-tools.index') . '#commands')
             ->with($result['success'] ? 'success' : 'error', $result['message'])
             ->with('command_output', $result['output'] ?? null);
+    }
+
+    /** Sends a test notification to one rider's phones now and shows what Firebase answered. */
+    public function testPush(Request $request)
+    {
+        $data = $request->validate(['rider_id' => ['required', 'integer', 'exists:tbl_riders,id']]);
+        $result = $this->service->testPush((int) $data['rider_id']);
+
+        return redirect()->to(route('admin.server-tools.index') . '#push')->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     public function createBackup()

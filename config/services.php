@@ -45,6 +45,8 @@ return [
     'push' => [
         'driver' => env('PUSH_DRIVER', 'log'),
         'fcm_credentials' => env('FCM_CREDENTIALS', 'storage/app/private/firebase.json'),
+        // The app's Firebase project (google-services.json). The service account must belong to the same one.
+        'app_project' => env('FCM_APP_PROJECT', 'sac-rider'),
     ],
 
     // The club's membership registration form on Baserow. "Add rider" in the admin panel saves the rider in our

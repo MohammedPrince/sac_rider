@@ -124,6 +124,43 @@ class ServerToolsTest extends ApiTestCase
         $this->assertDatabaseMissing('failed_jobs', ['uuid' => $uuid]);
     }
 
+    public function test_the_push_panel_says_why_push_does_not_reach_phones(): void
+    {
+        config(['services.push.driver' => 'log']);
+        $this->as('super_admin')->get(route('admin.server-tools.index'))
+            ->assertOk()->assertSee(__('admin.server.push_fix_driver'))->assertSee(__('admin.server.push_fix_devices'));
+        $this->get(route('admin.notifications.index'))->assertSee(__('admin.notifications.push_log_only'));
+    }
+
+    public function test_a_test_push_goes_to_the_riders_phones_and_reports_firebases_answer(): void
+    {
+        $rider = $this->rider('approved', ['full_name' => 'Push Tester']);
+        $rider->devices()->create([
+            'token_hash' => \App\Models\RiderDevice::hashToken('tok-1'), 'fcm_token' => 'tok-1',
+            'platform' => 'android', 'lang' => 'ar', 'is_active' => true,
+        ]);
+        $fake = new class implements \App\Support\Push\PushSender {
+            public array $sent = [];
+
+            public function send(array $tokens, string $title, ?string $body, array $data = []): array
+            {
+                $this->sent[] = compact('tokens', 'title');
+
+                return array_map(fn() => self::SENT, $tokens);
+            }
+        };
+        $this->app->instance(\App\Support\Push\PushSender::class, $fake);
+        config(['services.push.driver' => 'fcm']);
+
+        $this->as('super_admin')->get(route('admin.server-tools.index'))->assertSee('Push Tester');
+        $this->post(route('admin.server-tools.push-test'), ['rider_id' => $rider->id])
+            ->assertSessionHas('success', fn($m) => str_contains($m, '1'));
+
+        $this->assertSame(['tok-1'], array_values($fake->sent[0]['tokens']));
+        $this->assertStringContainsString('إشعار تجريبي', $fake->sent[0]['title'], 'In the phone\'s language.');
+        $this->assertDatabaseHas('tbl_activity_logs', ['action' => 'server_push_test']);
+    }
+
     public function test_the_log_tail_reads_the_end_and_hides_the_sms_log(): void
     {
         $lines = [];

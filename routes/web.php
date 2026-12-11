@@ -177,6 +177,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin.role:super_admin')->controller(ServerToolsController::class)->prefix('server-tools')->name('server-tools.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/command', 'runCommand')->middleware('throttle:20,1')->name('command');
+            Route::post('/push-test', 'testPush')->middleware('throttle:10,1')->name('push-test');
             Route::post('/backups', 'createBackup')->middleware('throttle:5,1')->name('backups.store');
             Route::get('/backups/{name}', 'downloadBackup')->where('name', 'sac-\d{8}-\d{6}\.sql\.gz')->name('backups.download');
             Route::delete('/backups/{name}', 'deleteBackup')->where('name', 'sac-\d{8}-\d{6}\.sql\.gz')->name('backups.destroy');

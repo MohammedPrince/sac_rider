@@ -9,6 +9,10 @@
     @endif
 @endsection
 @section('content')
+    @if ($pushLogOnly)
+        <p class="alert alert-warning" style="margin:0">{{ __('admin.notifications.push_log_only') }}
+            @if (auth('admin')->user()->isSuperAdmin()) <a href="{{ route('admin.server-tools.index') }}#push">{{ __('admin.server.title') }}</a>@endif</p>
+    @endif
     @if ($pushMissing)
         <p class="alert alert-warning" style="margin:0">{{ __('admin.notifications.push_not_configured') }}</p>
     @endif

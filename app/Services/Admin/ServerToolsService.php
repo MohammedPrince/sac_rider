@@ -20,6 +20,16 @@ class ServerToolsService
         return $this->repository->runCommand($key);
     }
 
+    public function pushStatus(): array
+    {
+        return $this->repository->pushStatus();
+    }
+
+    public function testPush(int $riderId): array
+    {
+        return $this->repository->testPush($riderId);
+    }
+
     public function backups(): array
     {
         return $this->repository->backups();
