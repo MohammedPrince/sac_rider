@@ -32,7 +32,6 @@
         <section class="panel">
             <form method="POST" action="{{ route('admin.riders.status', $rider->id) }}" class="panel-body filter-bar" data-confirm="{{ __('admin.riders.confirm_status') }}">
                 @csrf
-                <input class="form-control" style="flex:1" name="note" maxlength="2000" placeholder="{{ __('admin.riders.note_placeholder') }}" aria-label="{{ __('admin.riders.note') }}">
                 @foreach ($actions as $action => $class)
                     <button type="submit" name="action" value="{{ $action }}" class="btn {{ $class }}">{{ __('admin.riders.' . $action) }}</button>
                 @endforeach
@@ -168,6 +167,23 @@
                             <button type="submit" class="btn {{ $access === 'password_set' ? 'btn-danger' : 'btn-primary' }}">
                                 {{ $access === 'password_set' ? __('admin.riders.reset_password') : __('admin.riders.make_setup_code') }}
                             </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('admin.riders.password', $rider->id) }}" class="stack"
+                              data-confirm="{{ __('admin.riders.confirm_change_password') }}" style="border-top:1px solid #EEF2F6;padding-top:14px">
+                            @csrf
+                            <strong>{{ $rider->password ? __('admin.riders.change_password') : __('admin.riders.set_password') }}</strong>
+                            <div class="form-group" style="margin:0">
+                                <label for="new_password">{{ __('admin.riders.new_password') }}</label>
+                                <input class="form-control" type="password" id="new_password" name="password" required minlength="8" maxlength="255" dir="ltr" autocomplete="new-password" placeholder="{{ __('admin.placeholders.new_password') }}">
+                                @error('password')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-group" style="margin:0">
+                                <label for="new_password_confirmation">{{ __('admin.riders.app_password_confirm') }}</label>
+                                <input class="form-control" type="password" id="new_password_confirmation" name="password_confirmation" required minlength="8" maxlength="255" dir="ltr" autocomplete="new-password" placeholder="{{ __('admin.placeholders.password_confirm') }}">
+                            </div>
+                            <small class="text-muted">{{ __('admin.riders.change_password_hint') }}</small>
+                            <div><button type="submit" class="btn btn-primary">{{ $rider->password ? __('admin.riders.change_password') : __('admin.riders.set_password') }}</button></div>
                         </form>
                     @endif
                 </div>

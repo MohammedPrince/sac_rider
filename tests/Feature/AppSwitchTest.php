@@ -88,4 +88,19 @@ class AppSwitchTest extends ApiTestCase
         $this->actingAs($coach, 'admin')->post(route('admin.riders.app-access', $off->id), ['enabled' => '1']);
         $this->api('GET', 'rider/main-data', [], $off)->assertOk();
     }
+
+    public function test_status_tells_a_suspended_rider_until_the_club_reactivates_them(): void
+    {
+        $rider = $this->rider('suspended');
+
+        $this->api('GET', 'rider/main-data', [], $rider, 'ar')->assertForbidden()
+            ->assertJsonPath('reason', 'account_suspended')
+            ->assertJsonPath('message', __('api.errors.account_suspended', [], 'ar'));
+        $this->api('GET', 'app/status', [], $rider, 'ar')->assertOk()->assertExactJson(['data' => [
+            'enabled' => false, 'scope' => 'suspended', 'message' => __('api.errors.account_suspended', [], 'ar'),
+        ]]);
+
+        $rider->forceFill(['status' => 'approved'])->save();
+        $this->api('GET', 'app/status', [], $rider)->assertOk()->assertJsonPath('data.enabled', true);
+    }
 }

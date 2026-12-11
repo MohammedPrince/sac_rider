@@ -111,9 +111,9 @@ class AuthRepository
      * First sign-in (or after a reset by the club), step 1: checks email + the setup code from the admin panel
      * without using it up, so the app can then ask for the new password.
      */
-    public function checkSetupCode(string $email, string $code): void
+    public function checkSetupCode(string $email, ?string $code, ?string $phone = null): void
     {
-        $this->riderForSetupCode($email, $code);
+        $this->riderForSetup($email, $code, $phone);
     }
 
     /**
@@ -121,11 +121,11 @@ class AuthRepository
      * and signs this one in. The setup code comes from the club, so this is also how a rider moves to a new
      * phone (old phone lost or changed): the club presses "Reset password".
      */
-    public function setPassword(string $email, string $code, string $password, ?string $deviceId = null): array
+    public function setPassword(string $email, ?string $code, string $password, ?string $deviceId = null, ?string $phone = null): array
     {
-        $rider = $this->riderForSetupCode($email, $code);
+        $rider = $this->riderForSetup($email, $code, $phone);
 
-        return $this->issueToken($rider, 'setup_code', $deviceId, function () use ($rider, $password) {
+        return $this->issueToken($rider, $phone !== null ? 'setup_phone' : 'setup_code', $deviceId, function () use ($rider, $password) {
             $rider->tokens()->delete();
             $rider->forceFill([
                 'password' => $password, // "hashed" cast
@@ -156,6 +156,40 @@ class AuthRepository
         AppSwitch::ensureRiderAllowed($rider);
 
         return $rider;
+    }
+
+    /** The app proves who the rider is with the phone number (first time) or a setup code from the club. */
+    private function riderForSetup(string $email, ?string $code, ?string $phone): Rider
+    {
+        return $phone !== null ? $this->riderForPhone($email, $phone) : $this->riderForSetupCode($email, (string) $code);
+    }
+
+    /**
+     * First sign-in without a code: email + the phone number the club has on file. Only while the account has
+     * no password (new rider, or after "Reset password" by the club), so a set password can never be replaced
+     * this way. Unknown email, wrong number and "password already set" get the same 422 invalid_setup_phone.
+     * Five wrong numbers lock it until the club resets the password.
+     */
+    private function riderForPhone(string $email, string $phone): Rider
+    {
+        $rider = Rider::where('email', mb_strtolower(trim($email)))->first();
+
+        if (!$rider || $rider->password || $rider->setup_code_attempts >= Rider::SETUP_CODE_MAX_ATTEMPTS) {
+            throw $this->invalidSetupPhone();
+        }
+        if (!hash_equals((string) $rider->phone, $phone)) {
+            // Query-builder increment: no model event, so nothing reaches the activity log.
+            Rider::whereKey($rider->id)->increment('setup_code_attempts');
+            throw $this->invalidSetupPhone();
+        }
+        AppSwitch::ensureRiderAllowed($rider);
+
+        return $rider;
+    }
+
+    private function invalidSetupPhone(): ApiException
+    {
+        return ApiException::make(422, 'invalid_setup_phone', ['phone' => [__('api.errors.invalid_setup_phone')]]);
     }
 
     private function invalidSetupCode(): ApiException

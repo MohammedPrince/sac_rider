@@ -72,7 +72,8 @@ class AppSwitch
     }
 
     /**
-     * GET /app/status: what the app shows. scope "all" = off for everyone, "rider" = off for this rider.
+     * GET /app/status: what the app shows. scope "all" = off for everyone, "rider" = off for this rider,
+     * "suspended" / "rejected" = this rider's account is blocked.
      *
      * @return array{enabled: bool, scope: ?string, message: ?string}
      */
@@ -80,6 +81,10 @@ class AppSwitch
     {
         if (!self::isOn()) {
             return ['enabled' => false, 'scope' => 'all', 'message' => self::message()];
+        }
+        // Suspended / rejected: the app locks until the club reactivates the account.
+        if ($rider && $rider->isBlocked()) {
+            return ['enabled' => false, 'scope' => $rider->status, 'message' => __('api.errors.account_' . $rider->status)];
         }
         if ($rider && !$rider->app_enabled) {
             return ['enabled' => false, 'scope' => 'rider', 'message' => __('api.errors.app_disabled_rider')];

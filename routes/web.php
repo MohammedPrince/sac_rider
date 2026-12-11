@@ -68,6 +68,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::put('/{id}', 'update')->whereNumber('id')->name('update');
                 Route::post('/{id}/status', 'changeStatus')->whereNumber('id')->name('status');
                 Route::post('/{id}/app-access', 'appAccess')->whereNumber('id')->name('app-access');
+                Route::post('/{id}/password', 'changePassword')->whereNumber('id')->name('password');
                 Route::post('/{id}/reset-password', 'resetPassword')->whereNumber('id')->name('reset-password');
                 Route::delete('/{id}', 'destroy')->whereNumber('id')->middleware('admin.role:super_admin')->name('destroy');
             });

@@ -85,7 +85,10 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
   `services.rider_api.token_days` (365); `sanctum:prune-expired` runs daily (needs `php artisan schedule:work`).
 - Auth: Sanctum bearer tokens on `Rider` (`HasApiTokens`). Middleware `rider.active` (blocks rejected/suspended)
   and `rider.approved` (403 `not_approved`). Optional-token routes use `optionalRider()`.
-- Phones are `+249` + 9 digits (`^\+249[19]\d{8}$`). Never log phone numbers, sign-in codes, tokens or GPS points.
+- Phones are stored and shown in the local form, `0` + 9 digits (`App\Support\Phone::PATTERN`, `^0[19]\d{8}$`,
+  e.g. 0912345678). Inputs go through `Phone::normalizeInput()` first (accepts +249…, 00249…, spaces); the `Rider`
+  model normalizes on save. SMS providers that need +249 use `Phone::international()`. Admins set a rider's app
+  password on the rider page ("App sign-in" panel, `admin.riders.password`). Never log phone numbers, sign-in codes, tokens or GPS points.
   Ride points are gzipped JSON on the private disk: `storage/app/private/rides/{rider}/{ride}.json.gz`.
 - SMS: `App\Support\Sms\SmsSender`, picked by `SMS_DRIVER`. `log` (local only) writes codes to `storage/logs/sms.log`.
 - Strava (RIDER_API.md 4.8): the server does OAuth, keeps the tokens (`tbl_strava_links`, `encrypted` casts) and

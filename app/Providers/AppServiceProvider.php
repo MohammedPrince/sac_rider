@@ -64,7 +64,8 @@ class AppServiceProvider extends ServiceProvider
     /** Rider API limits (RIDER_API.md section 5). Phone numbers are hashed in cache keys. */
     private function configureRateLimits(): void
     {
-        $phoneKey = fn(Request $request) => sha1((string) $request->input('phone'));
+        // The same number typed as 0912… or +249912… counts once.
+        $phoneKey = fn(Request $request) => sha1((string) (\App\Support\Phone::normalize((string) $request->input('phone')) ?? $request->input('phone')));
 
         RateLimiter::for('otp-request', fn(Request $request) => [
             Limit::perMinute(1)->by('otp-req-min:' . $phoneKey($request)),

@@ -45,6 +45,12 @@ class Rider extends Model
 
     protected $hidden = ['password', 'setup_code_hash'];
 
+    /** Phones are kept in the local form (0912345678), however they were typed. */
+    public function setPhoneAttribute(?string $value): void
+    {
+        $this->attributes['phone'] = \App\Support\Phone::normalize($value) ?? $value;
+    }
+
     protected function casts(): array
     {
         return [

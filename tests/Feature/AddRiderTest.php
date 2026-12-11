@@ -67,7 +67,7 @@ class AddRiderTest extends ApiTestCase
 
         $response = $this->actingAs($this->coach, 'admin')->post(route('admin.riders.store'), $this->form());
 
-        $rider = Rider::where('phone', '+249912345678')->firstOrFail();
+        $rider = Rider::where('phone', '0912345678')->firstOrFail();
         $response->assertRedirect(route('admin.riders.show', $rider->id))->assertSessionHas('success');
 
         // Our database: contact + app details, approved, with a setup code for the first sign-in.
@@ -92,7 +92,7 @@ class AddRiderTest extends ApiTestCase
 
             return $d['field_8976038'] === 'Ahmed Ali'
                 && $d['field_8976040'] === 'ahmed@example.com'
-                && $d['field_8976041'] === '+249912345678'
+                && $d['field_8976041'] === '0912345678'
                 && $d['field_8976042'] === '1995-04-20'
                 && $d['field_8976044'] === 6477414            // Intermediate
                 && $d['field_8976048'] === 6477446            // O+
@@ -116,7 +116,7 @@ class AddRiderTest extends ApiTestCase
             ->assertSessionHas('error', __('admin.riders.registration_failed'))
             ->assertSessionHasInput('full_name', 'Ahmed Ali');
 
-        $this->assertDatabaseMissing('tbl_riders', ['phone' => '+249912345678']);
+        $this->assertDatabaseMissing('tbl_riders', ['phone' => '0912345678']);
     }
 
     public function test_validation_and_roles(): void
@@ -127,7 +127,7 @@ class AddRiderTest extends ApiTestCase
         // Bad phone, passport without expiry, no photo, terms not ticked: nothing goes to Baserow.
         $this->actingAs($this->coach, 'admin')
             ->post(route('admin.riders.store'), $this->form([
-                'phone' => '0912345678', 'passport_expiry' => null, 'photo' => null, 'terms' => null,
+                'phone' => '0812345678', 'passport_expiry' => null, 'photo' => null, 'terms' => null,
             ]))
             ->assertSessionHasErrors(['phone', 'passport_expiry', 'photo', 'terms']);
         Http::assertNothingSent();

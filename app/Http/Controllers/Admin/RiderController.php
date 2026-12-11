@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Rider;
 use App\Services\Admin\RiderService;
 use App\Support\Baserow\RegistrationForm;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -41,10 +42,11 @@ class RiderController extends Controller
     /** Saves the rider here and sends the registration (with the photo) to the club's Baserow form. */
     public function store(Request $request)
     {
+        Phone::normalizeInput($request);
         $data = $request->validate([
             // Saved in tbl_riders (and sent to the form)
             'full_name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'regex:/^\+249[19]\d{8}$/', Rule::unique('tbl_riders', 'phone')],
+            'phone' => ['required', 'string', 'regex:' . Phone::PATTERN, Rule::unique('tbl_riders', 'phone')],
             'email' => ['nullable', 'email', 'max:191', Rule::unique('tbl_riders', 'email')],
             'birth_date' => ['required', 'date', 'before:today'],
             'city' => ['required', Rule::in(array_keys(RegistrationForm::CITIES))],
@@ -93,9 +95,10 @@ class RiderController extends Controller
 
     public function update(Request $request, int $id)
     {
+        Phone::normalizeInput($request);
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:30', Rule::unique('tbl_riders', 'phone')->ignore($id)],
+            'phone' => ['required', 'string', 'regex:' . Phone::PATTERN, Rule::unique('tbl_riders', 'phone')->ignore($id)],
             'email' => ['nullable', 'required_with:password', 'email', 'max:191', Rule::unique('tbl_riders', 'email')->ignore($id)],
             // The rider's app password; blank keeps the current one.
             'password' => ['nullable', 'string', 'min:8', 'max:255', 'confirmed'],
@@ -135,6 +138,16 @@ class RiderController extends Controller
         $result = $this->riderService->setAppAccess($id, $data['enabled'] === '1');
 
         return back()->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    /** The admin sets a new app password for the rider (rider page, "App sign-in"). Signs them out on every phone. */
+    public function changePassword(Request $request, int $id)
+    {
+        $data = $request->validate(['password' => ['required', 'string', 'min:8', 'max:255', 'confirmed']]);
+        $result = $this->riderService->changePassword($id, $data['password']);
+
+        return redirect()->to(route('admin.riders.show', $id) . '#app-access')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     /** Makes a one-time setup code; the rider page shows it once (flash), never again. */

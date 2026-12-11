@@ -121,14 +121,16 @@ class RiderRepository
                 $rider->fill(Arr::except($data, ['group_ids', 'password', 'password_confirmation']));
                 // Emails are matched lower-case when riders sign in.
                 $rider->email = isset($data['email']) ? mb_strtolower(trim($data['email'])) : null;
-                // App password: blank keeps the current one. A new one signs the rider out on every phone.
-                if (!empty($data['password'])) {
-                    $rider->password = $data['password'];
-                    $rider->tokens()->delete();
-                }
                 $rider->save();
                 $rider->groups()->sync($data['group_ids'] ?? []);
+                // App password: blank keeps the current one. A new one signs the rider out on every phone.
+                if (!empty($data['password'])) {
+                    $this->applyPassword($rider, $data['password']);
+                }
             });
+            if (!empty($data['password'])) {
+                $this->logPasswordChange($rider);
+            }
 
             return ['success' => true, 'message' => __('admin.riders.updated')];
         } catch (Throwable $e) {
@@ -169,6 +171,46 @@ class RiderRepository
 
             return ['success' => false, 'message' => __('admin.common.save_failed')];
         }
+    }
+
+    /**
+     * The admin types a new app password for the rider (rider page, "App sign-in"). The rider signs in with email +
+     * this password; any setup code is cancelled and every phone is signed out.
+     */
+    public function changePassword(int $id, string $password): array
+    {
+        try {
+            $rider = Rider::findOrFail($id);
+            if (!$rider->email) {
+                return ['success' => false, 'message' => __('admin.riders.setup_needs_email')];
+            }
+
+            DB::transaction(fn() => $this->applyPassword($rider, $password));
+            $this->logPasswordChange($rider);
+
+            return ['success' => true, 'message' => __('admin.riders.password_changed')];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['success' => false, 'message' => __('admin.common.save_failed')];
+        }
+    }
+
+    /** New password (hashed by the model cast), no setup code left, signed out everywhere. Call inside a transaction. */
+    private function applyPassword(Rider $rider, string $password): void
+    {
+        $rider->forceFill([
+            'password' => $password,
+            'setup_code_hash' => null,
+            'setup_code_expires_at' => null,
+            'setup_code_attempts' => 0,
+        ])->save();
+        $rider->tokens()->delete();
+    }
+
+    private function logPasswordChange(Rider $rider): void
+    {
+        ActivityLogger::log('rider_password_changed', "Changed the app password of rider \"{$rider->full_name}\"", $rider, [], null, 'auth');
     }
 
     /**

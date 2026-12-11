@@ -221,14 +221,29 @@ class AuthApiTest extends ApiTestCase
         }
     }
 
-    public function test_the_phone_must_be_in_plus_249_form(): void
+    public function test_the_phone_must_be_a_sudanese_mobile_number(): void
     {
-        foreach (['0912345678', '+249812345678', '+24991234567', '00249912345678'] as $phone) {
+        foreach (['0812345678', '+249812345678', '+24991234567', '091234567', '012000010', 'abc'] as $phone) {
             $this->api('POST', 'rider/otp/request', ['phone' => $phone])
                 ->assertUnprocessable()
                 ->assertJsonPath('reason', 'validation')
                 ->assertJsonValidationErrors('phone');
         }
+    }
+
+    public function test_the_phone_is_accepted_in_local_and_international_form(): void
+    {
+        // Saved as +249…, stored in the local form.
+        $rider = $this->rider('approved', ['phone' => '+249912345678']);
+        $this->assertSame('0912345678', $rider->fresh()->phone);
+
+        $this->api('POST', 'rider/otp/request', ['phone' => '+249912345678'])->assertOk();
+        $this->assertSame('0912345678', $this->sms->sent[0]['phone'] ?? null);
+
+        // Typed the local way, the same code signs the rider in.
+        $this->api('POST', 'rider/otp/verify', ['phone' => '091 234 5678', 'code' => $this->sms->lastCode()])
+            ->assertOk()
+            ->assertJsonPath('data.rider.phone', '0912345678');
     }
 
     public function test_a_wrong_code_is_rejected_and_the_fifth_wrong_try_spends_it(): void

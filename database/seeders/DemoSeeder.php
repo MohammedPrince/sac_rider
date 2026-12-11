@@ -27,19 +27,19 @@ class DemoSeeder extends Seeder
         // [full_name, phone, city, gender, born, kg, bike, ftp, thr_hr, max_hr, lang, status]
         // Profiles cover the three target modes: power meter (FTP), HR strap (threshold HR), phone only (neither).
         $riders = [
-            ['Mohammed Osman',    '+249912000001', 'Khartoum',  'male',   '1990-03-14', 72.0, 'road',   265, 168, 188, 'ar', 'approved'],
-            ['Ahmed Elhassan',    '+249912000002', 'Omdurman',  'male',   '1985-07-02', 80.5, 'road',   290, 165, 182, 'en', 'approved'],
-            ['Sara Abdelrahman',  '+249912000003', 'Bahri',     'female', '1996-11-20', 58.0, 'road',   190, 172, 192, 'ar', 'approved'],
-            ['Khalid Ibrahim',    '+249912000004', 'Khartoum',  'male',   '1993-01-08', 68.5, 'mtb',    null, 170, 190, 'ar', 'approved'],
-            ['Amna Yousif',       '+249912000005', 'Wad Madani','female', '1999-05-30', 55.0, 'hybrid', null, 175, 195, 'ar', 'approved'],
-            ['Omer Babiker',      '+249912000006', 'Port Sudan','male',   '1988-09-12', 77.0, 'road',   null, null, null, 'en', 'approved'],
-            ['Hiba Mustafa',      '+249912000007', 'Khartoum',  'female', '2001-02-17', 61.5, 'hybrid', null, null, null, 'ar', 'approved'],
-            ['Yasir Abdalla',     '+249912000008', 'Kassala',   'male',   '1995-12-03', 70.0, 'road',   240, 166, 186, 'ar', 'approved'],
-            ['Mazin Hamid',       '+249912000009', 'Omdurman',  'male',   '2000-04-25', 66.0, 'road',   null, null, null, 'ar', 'pending'],
-            ['Rania Salih',       '+249912000010', 'Bahri',     'female', '1997-08-09', 57.5, 'mtb',    null, 171, 191, 'en', 'pending'],
-            ['Tarig Elamin',      '+249912000011', 'Atbara',    'male',   '1992-06-16', 84.0, 'other',  null, null, null, 'ar', 'pending'],
-            ['Nada Kamal',        '+249912000012', 'Khartoum',  'female', '1994-10-01', 63.0, 'road',   null, null, null, 'ar', 'rejected'],
-            ['Hassan Musa',       '+249912000013', 'El Obeid',  'male',   '1987-03-27', 75.0, 'road',   250, 162, 180, 'en', 'suspended'],
+            ['Mohammed Osman',    '0912000001', 'Khartoum',  'male',   '1990-03-14', 72.0, 'road',   265, 168, 188, 'ar', 'approved'],
+            ['Ahmed Elhassan',    '0912000002', 'Omdurman',  'male',   '1985-07-02', 80.5, 'road',   290, 165, 182, 'en', 'approved'],
+            ['Sara Abdelrahman',  '0912000003', 'Bahri',     'female', '1996-11-20', 58.0, 'road',   190, 172, 192, 'ar', 'approved'],
+            ['Khalid Ibrahim',    '0912000004', 'Khartoum',  'male',   '1993-01-08', 68.5, 'mtb',    null, 170, 190, 'ar', 'approved'],
+            ['Amna Yousif',       '0912000005', 'Wad Madani','female', '1999-05-30', 55.0, 'hybrid', null, 175, 195, 'ar', 'approved'],
+            ['Omer Babiker',      '0912000006', 'Port Sudan','male',   '1988-09-12', 77.0, 'road',   null, null, null, 'en', 'approved'],
+            ['Hiba Mustafa',      '0912000007', 'Khartoum',  'female', '2001-02-17', 61.5, 'hybrid', null, null, null, 'ar', 'approved'],
+            ['Yasir Abdalla',     '0912000008', 'Kassala',   'male',   '1995-12-03', 70.0, 'road',   240, 166, 186, 'ar', 'approved'],
+            ['Mazin Hamid',       '0912000009', 'Omdurman',  'male',   '2000-04-25', 66.0, 'road',   null, null, null, 'ar', 'pending'],
+            ['Rania Salih',       '0912000010', 'Bahri',     'female', '1997-08-09', 57.5, 'mtb',    null, 171, 191, 'en', 'pending'],
+            ['Tarig Elamin',      '0912000011', 'Atbara',    'male',   '1992-06-16', 84.0, 'other',  null, null, null, 'ar', 'pending'],
+            ['Nada Kamal',        '0912000012', 'Khartoum',  'female', '1994-10-01', 63.0, 'road',   null, null, null, 'ar', 'rejected'],
+            ['Hassan Musa',       '0912000013', 'El Obeid',  'male',   '1987-03-27', 75.0, 'road',   250, 162, 180, 'en', 'suspended'],
         ];
 
         $made = [];
@@ -72,9 +72,9 @@ class DemoSeeder extends Seeder
 
         $groups = [
             ['Road Squad', 'فريق الطريق', 'Road riders training for power.',
-                ['+249912000001', '+249912000002', '+249912000003', '+249912000008']],
+                ['0912000001', '0912000002', '0912000003', '0912000008']],
             ['Beginners', 'المبتدئون', 'New riders building endurance.',
-                ['+249912000004', '+249912000005', '+249912000006', '+249912000007']],
+                ['0912000004', '0912000005', '0912000006', '0912000007']],
         ];
 
         foreach ($groups as [$en, $ar, $desc, $phones]) {
@@ -114,13 +114,13 @@ class DemoSeeder extends Seeder
         $count = 0;
         // phone => [rides per week, average km, form trend per week (FTP x), stops riding N days ago]
         $habits = [
-            '+249912000001' => [3, 42, 0.012, 0],
-            '+249912000002' => [4, 55, 0.004, 0],
-            '+249912000003' => [3, 35, 0.010, 0],
-            '+249912000004' => [2, 28, 0.0, 0],
-            '+249912000005' => [2, 22, 0.0, 0],
-            '+249912000007' => [1, 18, 0.0, 21],
-            '+249912000008' => [2, 45, -0.008, 0],
+            '0912000001' => [3, 42, 0.012, 0],
+            '0912000002' => [4, 55, 0.004, 0],
+            '0912000003' => [3, 35, 0.010, 0],
+            '0912000004' => [2, 28, 0.0, 0],
+            '0912000005' => [2, 22, 0.0, 0],
+            '0912000007' => [1, 18, 0.0, 21],
+            '0912000008' => [2, 45, -0.008, 0],
         ];
 
         foreach ($habits as $phone => [$perWeek, $km, $trend, $stopped]) {
@@ -164,7 +164,7 @@ class DemoSeeder extends Seeder
                 if ($date->isFuture()) {
                     continue;
                 }
-                foreach (['+249912000001' => 1, '+249912000002' => 2, '+249912000003' => 3] as $phone => $skipEvery) {
+                foreach (['0912000001' => 1, '0912000002' => 2, '0912000003' => 3] as $phone => $skipEvery) {
                     if ($skipEvery > 1 && $i % $skipEvery === 1) {
                         continue;
                     }

@@ -21,6 +21,7 @@ return [
         'not_approved' => 'Your account is waiting for the club to approve it. You can browse plans until then.',
         'invalid_credentials' => 'The email or password is not right. First time here? Use the setup code the club gave you.',
         'invalid_setup_code' => 'The email or setup code is not right, or the code has expired. Ask the club for a new code.',
+        'invalid_setup_phone' => 'The email or phone number does not match the club\'s records, or this account already has a password. Forgot it? Ask the club to reset your password.',
         'signed_in_elsewhere' => 'This account is signed in on another phone. Sign out on that phone first, or ask the club to reset your password if you changed or lost it.',
         'incorrect_code' => 'The code is incorrect.',
         'expired' => 'The code has expired. Request a new one.',

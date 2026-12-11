@@ -34,6 +34,58 @@ class RiderSetupTest extends ApiTestCase
         return $code;
     }
 
+    public function test_a_new_rider_sets_a_password_with_email_and_phone_number_only(): void
+    {
+        $rider = $this->rider('approved', ['email' => 'first@sac.test', 'phone' => '+249912345678']);
+
+        $this->api('POST', 'rider/setup/check', ['email' => ' FIRST@sac.test ', 'phone' => '+249912345678'])
+            ->assertOk()->assertExactJson(['data' => null]);
+
+        $this->api('POST', 'rider/setup/password', [
+            'email' => 'first@sac.test', 'phone' => '+249912345678', 'device_id' => 'phone-a',
+            'password' => 'my-own-pass', 'password_confirmation' => 'my-own-pass',
+        ])->assertOk()->assertJsonPath('data.rider.id', $rider->id);
+
+        $this->api('POST', 'rider/login', ['email' => 'first@sac.test', 'password' => 'my-own-pass', 'device_id' => 'phone-a'])
+            ->assertOk();
+
+        // Once a password is set, email + phone can never replace it.
+        $this->api('POST', 'rider/setup/password', [
+            'email' => 'first@sac.test', 'phone' => '+249912345678',
+            'password' => 'taken-over-1', 'password_confirmation' => 'taken-over-1',
+        ])->assertUnprocessable()->assertJsonPath('reason', 'invalid_setup_phone');
+        $this->api('POST', 'rider/login', ['email' => 'first@sac.test', 'password' => 'my-own-pass', 'device_id' => 'phone-a'])
+            ->assertOk();
+    }
+
+    public function test_a_wrong_phone_an_unknown_email_and_a_set_password_get_the_same_answer(): void
+    {
+        $this->rider('approved', ['email' => 'a@sac.test', 'phone' => '+249912345678']);
+        $this->rider('approved', ['email' => 'b@sac.test', 'phone' => '+249912345679', 'password' => 'has-pass-12']);
+
+        foreach ([['a@sac.test', '+249900000000'], ['nobody@sac.test', '+249912345678'], ['b@sac.test', '+249912345679']] as [$email, $phone]) {
+            $this->api('POST', 'rider/setup/check', ['email' => $email, 'phone' => $phone], null, 'ar')
+                ->assertUnprocessable()
+                ->assertJsonPath('reason', 'invalid_setup_phone')
+                ->assertJsonPath('errors.phone.0', __('api.errors.invalid_setup_phone', [], 'ar'));
+        }
+        // Email plus a phone or a code is required.
+        $this->api('POST', 'rider/setup/check', ['email' => 'a@sac.test'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'code']);
+    }
+
+    public function test_five_wrong_phone_numbers_lock_the_setup_until_the_club_resets_it(): void
+    {
+        $rider = $this->rider('approved', ['email' => 'lock@sac.test', 'phone' => '+249912345678']);
+        $rider->forceFill(['setup_code_attempts' => 5])->save(); // as after 5 wrong numbers
+
+        $this->api('POST', 'rider/setup/check', ['email' => 'lock@sac.test', 'phone' => '+249912345678'])
+            ->assertUnprocessable()->assertJsonPath('reason', 'invalid_setup_phone');
+
+        $this->makeSetupCode($rider); // the club's "Reset password" clears the count
+        $this->api('POST', 'rider/setup/check', ['email' => 'lock@sac.test', 'phone' => '+249912345678'])->assertOk();
+    }
+
     public function test_a_new_rider_signs_in_the_first_time_with_the_setup_code_and_creates_a_password(): void
     {
         $rider = $this->rider('pending', ['email' => 'new@sac.test']);

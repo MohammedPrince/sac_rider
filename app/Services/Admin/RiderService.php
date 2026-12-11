@@ -49,6 +49,11 @@ class RiderService
         return $this->repository->setAppAccess($id, $enabled);
     }
 
+    public function changePassword(int $id, string $password): array
+    {
+        return $this->repository->changePassword($id, $password);
+    }
+
     public function resetPassword(int $id): array
     {
         return $this->repository->resetPassword($id);

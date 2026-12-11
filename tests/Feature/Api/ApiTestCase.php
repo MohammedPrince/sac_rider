@@ -48,7 +48,7 @@ abstract class ApiTestCase extends TestCase
         $rider = new Rider();
         $rider->forceFill($attrs + [
             'full_name' => "Test Rider {$n}",
-            'phone' => '+2499120' . str_pad((string) $n, 5, '0', STR_PAD_LEFT),
+            'phone' => '09120' . str_pad((string) $n, 5, '0', STR_PAD_LEFT),
             'bike_type' => 'road',
             'language' => 'ar',
             'status' => $status,
