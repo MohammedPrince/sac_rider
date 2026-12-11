@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\Rider;
+use App\Support\AppReleases;
 use App\Support\AppSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,7 @@ class AppStatusController extends ApiController
     {
         $user = Auth::guard('sanctum')->user();
 
-        return $this->data(AppSwitch::statusFor($user instanceof Rider ? $user : null));
+        // "update": the club's update rules per platform (RIDER_API.md 4.12); the app compares its own version.
+        return $this->data(AppSwitch::statusFor($user instanceof Rider ? $user : null) + ['update' => AppReleases::forApi()]);
     }
 }

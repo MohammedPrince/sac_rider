@@ -103,6 +103,19 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
   `GET /app/status`); `tbl_riders.app_enabled` turns it off for one rider (403 `app_disabled_rider`, checked by
   `AppSwitch::ensureRiderAllowed` at every sign-in and in `rider.active`). Riders stay signed in.
 
+- App & downloads (admin, super_admin, `AppReleaseRepository`, `App\Support\AppReleases`, RIDER_API.md 4.12):
+  uploaded APKs in `tbl_app_releases` (files in `storage/app/private/apks`, served at `/download/android`), the
+  landing page's show/hide switch for download links, and the update rule per platform (minimum version, force,
+  link, message; same idea as sunXfinder's `tbl_app_versions`). Settings live in `tbl_app_settings`, cached
+  (`app_releases`). `GET /app/status` carries them as `update`; the app compares its own version.
+  PHP's `upload_max_filesize` / `post_max_size` must be above the APK size (the page shows the limit).
+
+- Server tools (admin "Server tools", super_admin, `ServerToolsRepository`): health, database backups
+  (`App\Support\Server\DatabaseBackup`, plain-PHP gzipped SQL in `storage/app/private/backups`, `sac:backup` nightly
+  02:30, keeps 14), a fixed list of artisan commands (`ServerToolsRepository::COMMANDS`; never run typed commands),
+  queued / failed jobs, and log files (`LogReader`, reads the end only; `sms.log` is hidden). The scheduler writes a
+  heartbeat every minute so the page shows whether the cron job runs.
+
 - Leaderboard (`Repositories/Api/LeaderboardRepository`, RIDER_API.md 4.10): this week as counted in Sudan (Saturday 00:00
   Africa/Khartoum; plans and reports keep Monday weeks),
   outdoor rides of approved riders, top 10 by distance and by average speed (min 20 km). Names only.

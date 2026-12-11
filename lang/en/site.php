@@ -91,6 +91,8 @@ return [
         'android' => 'Google Play',
         'ios' => 'App Store',
         'get_on' => 'Get it on',
+        'download_for' => 'Download for',
+        'android_apk' => 'Android (APK)',
         'coming_soon' => 'Coming soon',
         'not_member' => 'Not a member yet?',
         'join' => 'Join the club',

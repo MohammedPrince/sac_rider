@@ -69,7 +69,9 @@
             <a href="#faq">{{ __('site.nav.faq') }}</a>
             <a class="nav-fb" href="{{ $links['facebook_url'] }}" target="_blank" rel="noopener" aria-label="{{ __('site.footer.facebook') }}" title="{{ __('site.footer.facebook') }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21z"/></svg><span class="nav-fb-text">{{ __('site.footer.facebook') }}</span></a>
             <a class="lang" href="?lang={{ __('site.other_language_code') }}" lang="{{ __('site.other_language_code') }}" hreflang="{{ __('site.other_language_code') }}">{{ __('site.other_language') }}</a>
-            <a class="btn btn-small" href="#download">{{ __('site.nav.download') }}</a>
+            @if ($showDownload)
+                <a class="btn btn-small" href="#download">{{ __('site.nav.download') }}</a>
+            @endif
         </nav>
     </div>
 </header>
@@ -83,8 +85,12 @@
                 <h1>{{ __('site.hero.title') }}</h1>
                 <p class="lead">{{ __('site.hero.lead') }}</p>
                 <div class="actions">
-                    <a class="btn" href="#download">{{ __('site.hero.cta') }}</a>
-                    <a class="btn btn-ghost" href="#features">{{ __('site.hero.secondary') }}</a>
+                    @if ($showDownload)
+                        <a class="btn" href="#download">{{ __('site.hero.cta') }}</a>
+                        <a class="btn btn-ghost" href="#features">{{ __('site.hero.secondary') }}</a>
+                    @else
+                        <a class="btn" href="#features">{{ __('site.hero.secondary') }}</a>
+                    @endif
                 </div>
                 <ul class="badges">
                     <li>{{ __('site.hero.badge_offline') }}</li>
@@ -166,7 +172,8 @@
         </div>
     </section>
 
-    {{-- Download --}}
+    {{-- Download (hidden from Admin > App & downloads) --}}
+    @if ($showDownload)
     <section id="download" class="section download">
         <div class="wrap download-inner reveal">
             <img class="download-logo" src="{{ $logo }}" alt="" width="120" height="90">
@@ -175,7 +182,12 @@
             <div class="stores">
                 @foreach (['android' => 'android_url', 'ios' => 'ios_url'] as $store => $key)
                     @if (!empty($links[$key]))
-                        <a class="store" href="{{ $links[$key] }}" target="_blank" rel="noopener"><small>{{ __('site.download.get_on') }}</small><strong>{{ __('site.download.' . $store) }}</strong></a>
+                        @if ($store === 'android' && $links[$key] === route('download.android'))
+                            {{-- The APK uploaded in the admin panel, not a store page. --}}
+                            <a class="store" href="{{ $links[$key] }}" download><small>{{ __('site.download.download_for') }}</small><strong>{{ __('site.download.android_apk') }}</strong></a>
+                        @else
+                            <a class="store" href="{{ $links[$key] }}" target="_blank" rel="noopener"><small>{{ __('site.download.get_on') }}</small><strong>{{ __('site.download.' . $store) }}</strong></a>
+                        @endif
                     @else
                         <span class="store store-soon" aria-disabled="true"><small>{{ __('site.download.coming_soon') }}</small><strong>{{ __('site.download.' . $store) }}</strong></span>
                     @endif
@@ -184,6 +196,7 @@
             <p class="join-line">{{ __('site.download.not_member') }} <a href="{{ $links['join_form_url'] }}" target="_blank" rel="noopener">{{ __('site.download.join') }}</a></p>
         </div>
     </section>
+    @endif
 
     {{-- FAQ --}}
     <section id="faq" class="section">

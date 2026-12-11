@@ -43,6 +43,12 @@ return [
         'power_estimated' => 'Power estimated from GPS speed',
     ],
 
+    // The app's update prompt (GET /app/status "update") when the club wrote no message of its own.
+    'update' => [
+        'force' => 'A new version of SAC Rider is required. Please update the app to continue.',
+        'optional' => 'A new version of SAC Rider is available. Update now for the latest features and fixes.',
+    ],
+
     'sms' => [
         'code' => 'SAC Rider: your sign-in code is :code. It is valid for :minutes minutes. Do not share it.',
     ],

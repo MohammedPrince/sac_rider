@@ -91,6 +91,8 @@ return [
         'android' => 'Google Play',
         'ios' => 'App Store',
         'get_on' => 'حمّله من',
+        'download_for' => 'تنزيل لـ',
+        'android_apk' => 'أندرويد (APK)',
         'coming_soon' => 'قريباً',
         'not_member' => 'لست عضواً بعد؟',
         'join' => 'انضم إلى النادي',

@@ -76,3 +76,20 @@ if (!function_exists('name_initials')) {
         return mb_strtoupper(mb_substr($name, 0, $length)) ?: $fallback;
     }
 }
+
+if (!function_exists('format_bytes')) {
+    /** 1536 -> "1.5 KB", 25000000 -> "23.8 MB". */
+    function format_bytes(?int $bytes): string
+    {
+        $bytes = max(0, (int) $bytes);
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $i = 0;
+        $size = (float) $bytes;
+        while ($size >= 1024 && $i < count($units) - 1) {
+            $size /= 1024;
+            $i++;
+        }
+
+        return ($i === 0 ? (string) $bytes : number_format($size, 1)) . ' ' . $units[$i];
+    }
+}

@@ -1,6 +1,8 @@
 <?php
 
+use App\Repositories\Admin\ServerToolsRepository;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -19,6 +21,14 @@ Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=1')
 
 // Rider app tokens last 1 year; delete the ones that ran out.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Database backup every night at 02:30, keeps the newest 14 (storage/app/private/backups; admin: Server tools).
+Schedule::command('sac:backup')->dailyAt('02:30')->withoutOverlapping();
+
+// Heartbeat: Server tools shows "scheduler running" when this ran in the last 3 minutes.
+Schedule::call(fn() => Cache::forever(ServerToolsRepository::HEARTBEAT_KEY, now()->timestamp))
+    ->everyMinute()
+    ->name('scheduler-heartbeat');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

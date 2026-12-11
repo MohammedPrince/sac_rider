@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AppControlController;
+use App\Http\Controllers\Admin\AppReleaseController;
+use App\Http\Controllers\Admin\ServerToolsController;
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GroupController;
@@ -11,6 +13,7 @@ use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RiderController;
 use App\Http\Controllers\Admin\WorkoutController;
+use App\Http\Controllers\Site\DownloadController;
 use App\Http\Controllers\Site\LandingController;
 use App\Http\Controllers\Site\SitemapController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +26,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [LandingController::class, 'index'])->middleware('count.visit')->name('home');
+
+// The APK chosen in the admin panel (App & downloads): landing page and the app's update prompt.
+Route::get('/download/android', [DownloadController::class, 'android'])->middleware('throttle:30,1')->name('download.android');
 
 // For search engines: public pages only (never the admin panel).
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
@@ -155,6 +161,30 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin.role:super_admin')->controller(AppControlController::class)->prefix('app-control')->name('app-control.')->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::put('/', 'update')->name('update');
+        });
+
+        // App & downloads: APK uploads, website download link, app update rules. Super admins only.
+        Route::middleware('admin.role:super_admin')->controller(AppReleaseController::class)->prefix('app-releases')->name('app-releases.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/settings', 'updateSettings')->name('settings');
+            Route::post('/{id}/current', 'makeCurrent')->whereNumber('id')->name('current');
+            Route::get('/{id}/download', 'download')->whereNumber('id')->name('download');
+            Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        });
+
+        // Server tools: health, database backups, artisan commands, jobs, log files. Super admins only.
+        Route::middleware('admin.role:super_admin')->controller(ServerToolsController::class)->prefix('server-tools')->name('server-tools.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/command', 'runCommand')->middleware('throttle:20,1')->name('command');
+            Route::post('/backups', 'createBackup')->middleware('throttle:5,1')->name('backups.store');
+            Route::get('/backups/{name}', 'downloadBackup')->where('name', 'sac-\d{8}-\d{6}\.sql\.gz')->name('backups.download');
+            Route::delete('/backups/{name}', 'deleteBackup')->where('name', 'sac-\d{8}-\d{6}\.sql\.gz')->name('backups.destroy');
+            Route::post('/jobs/{uuid}/retry', 'retryJob')->name('jobs.retry');
+            Route::delete('/jobs/{uuid}', 'forgetJob')->name('jobs.forget');
+            Route::get('/logs', 'logs')->name('logs');
+            Route::get('/logs/download', 'downloadLog')->name('logs.download');
+            Route::delete('/logs', 'clearLog')->name('logs.clear');
         });
 
         // Admin accounts and activity log: super admins only

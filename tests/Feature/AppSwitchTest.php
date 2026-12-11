@@ -21,7 +21,7 @@ class AppSwitchTest extends ApiTestCase
         $rider = $this->rider();
 
         $this->api('GET', 'app/status', [], $rider)
-            ->assertOk()->assertExactJson(['data' => ['enabled' => true, 'scope' => null, 'message' => null]]);
+            ->assertOk()->assertExactJson(['data' => ['enabled' => true, 'scope' => null, 'message' => null, 'update' => ['android' => null, 'ios' => null]]]);
         $this->api('GET', 'rider/main-data', [], $rider)->assertOk();
     }
 
@@ -45,7 +45,7 @@ class AppSwitchTest extends ApiTestCase
 
         // Status still answers, so the app can show the message and see when it is back.
         $this->api('GET', 'app/status')->assertOk()
-            ->assertExactJson(['data' => ['enabled' => false, 'scope' => 'all', 'message' => 'Back on Friday.']]);
+            ->assertExactJson(['data' => ['enabled' => false, 'scope' => 'all', 'message' => 'Back on Friday.', 'update' => ['android' => null, 'ios' => null]]]);
 
         // The panel shows a banner on every page.
         $this->actingAs($boss, 'admin')->get(route('admin.dashboard') . '?lang=en')->assertSee(__('admin.app_control.banner', [], 'en'));
@@ -97,7 +97,7 @@ class AppSwitchTest extends ApiTestCase
             ->assertJsonPath('reason', 'account_suspended')
             ->assertJsonPath('message', __('api.errors.account_suspended', [], 'ar'));
         $this->api('GET', 'app/status', [], $rider, 'ar')->assertOk()->assertExactJson(['data' => [
-            'enabled' => false, 'scope' => 'suspended', 'message' => __('api.errors.account_suspended', [], 'ar'),
+            'enabled' => false, 'scope' => 'suspended', 'message' => __('api.errors.account_suspended', [], 'ar'), 'update' => ['android' => null, 'ios' => null],
         ]]);
 
         $rider->forceFill(['status' => 'approved'])->save();

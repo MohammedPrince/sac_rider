@@ -24,6 +24,7 @@ class ActivityLogger
         \App\Models\Plan::class => ['plan', 'training'],
         \App\Models\PlanAssignment::class => ['plan assignment', 'training'],
         \App\Models\Announcement::class => ['announcement', 'club'],
+        \App\Models\AppRelease::class => ['app release', 'system'],
     ];
 
     public static function log(

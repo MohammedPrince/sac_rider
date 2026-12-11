@@ -271,3 +271,15 @@ input[dir="ltr"], .ltr { direction: ltr; text-align: start; }
     .data-table { font-size: 11px; }
     @page { margin: 12mm; }
 }
+
+/* Server tools */
+.console { margin: 0; padding: 14px 16px; background: #0F1B2D; color: #D7E3F4; border-radius: 10px; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; text-align: left; }
+.console.tall { max-height: 70vh; }
+.console .log-error { color: #FF9C9C; }
+.console .log-warning { color: #FFD38A; }
+.console .log-info { color: #9FD4F5; }
+.tool-group { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.tool { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.tool .btn { align-self: flex-start; }
+.tool code { font-size: 11px; }
