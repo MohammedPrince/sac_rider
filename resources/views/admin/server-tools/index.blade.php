@@ -18,7 +18,8 @@
         <dl class="facts panel-body">
             <div><dt>{{ __('admin.server.database') }}</dt><dd>{!! $yes($o['db_ok'], __('admin.server.connected'), __('admin.server.not_connected')) !!} <span class="muted" dir="ltr">{{ $o['db_driver'] }}{{ $o['db_size'] ? ' · ' . format_bytes($o['db_size']) : '' }}</span></dd></div>
             <div><dt>{{ __('admin.server.scheduler') }}</dt><dd>{!! $yes($o['scheduler_ok'], __('admin.server.running'), __('admin.server.not_running')) !!}
-                <span class="muted">{{ $o['scheduler_at'] ? __('admin.server.last_run', ['when' => $o['scheduler_at']->diffForHumans()]) : __('admin.server.never_ran') }}</span></dd></div>
+                <span class="muted">{{ $o['scheduler_at'] ? __('admin.server.last_run', ['when' => $o['scheduler_at']->diffForHumans()]) : __('admin.server.never_ran') }}</span>
+                @if ($o['scheduler_php'])<span class="muted" dir="ltr">· PHP {{ $o['scheduler_php'] }}</span>@endif</dd></div>
             <div><dt>{{ __('admin.server.queue') }}</dt><dd><span dir="ltr">{{ $o['queue'] }}</span> · {{ __('admin.server.jobs_waiting', ['count' => $jobs['pending_total']]) }}
                 @if ($jobs['failed_total']) · <span class="pill pill-red">{{ __('admin.server.jobs_failed_count', ['count' => $jobs['failed_total']]) }}</span>@endif</dd></div>
             <div><dt>{{ __('admin.server.last_backup') }}</dt><dd>{{ $o['last_backup'] ? $o['last_backup']['created_at']->diffForHumans() : __('admin.server.no_backup') }}</dd></div>
@@ -34,9 +35,23 @@
         </dl>
         @unless ($o['scheduler_ok'])
             <div class="panel-body" style="padding-top:0">
-                <div class="alert alert-warning" style="margin:0">
-                    {{ __('admin.server.cron_hint') }}
-                    <code dir="ltr" style="display:block;margin-top:6px;user-select:all">* * * * * cd {{ base_path() }} && php artisan schedule:run >> /dev/null 2>&1</code>
+                <div class="alert alert-warning stack" style="margin:0">
+                    <div>{{ __('admin.server.cron_hint') }}</div>
+                    <div class="setup-code-row">
+                        <code dir="ltr" id="cron-line" style="display:block;user-select:all;word-break:break-all">{{ $o['cron_line'] }}</code>
+                        <button type="button" class="btn btn-secondary btn-sm" data-copy="#cron-line" data-copied="{{ __('admin.riders.copied') }}">{{ __('admin.riders.copy') }}</button>
+                    </div>
+                    <ul style="margin:0;padding-inline-start:20px">
+                        @foreach (__('admin.server.cron_steps', ['php' => \App\Repositories\Admin\ServerToolsRepository::phpCli()]) as $step)<li>{{ $step }}</li>@endforeach
+                    </ul>
+                    @if ($o['cron_log'])
+                        <div>
+                            <strong>{{ __('admin.server.cron_log', ['when' => $o['cron_log']['at']->diffForHumans()]) }}</strong>
+                            <pre class="console" dir="ltr" style="margin-top:6px">{{ implode("\n", $o['cron_log']['lines']) ?: '—' }}</pre>
+                        </div>
+                    @else
+                        <div class="muted">{{ __('admin.server.cron_log_none') }}</div>
+                    @endif
                 </div>
             </div>
         @endunless

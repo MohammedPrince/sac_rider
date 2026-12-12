@@ -101,8 +101,60 @@ class ServerToolsRepository
             'disk_free' => ($free = @disk_free_space(base_path())) !== false ? (int) $free : null,
             'scheduler_at' => $heartbeat ? \Illuminate\Support\Carbon::createFromTimestamp($heartbeat) : null,
             'scheduler_ok' => $heartbeat && now()->timestamp - $heartbeat < 180,
+            'scheduler_php' => Cache::get(self::HEARTBEAT_KEY . ':php'),
+            'cron_line' => self::cronLine(),
+            'cron_log' => self::cronLog(),
             'last_backup' => $backups[0] ?? null,
         ];
+    }
+
+    /** Where the cron job writes the scheduler's output (the last run only), shown when the scheduler is not running. */
+    public const CRON_LOG = 'storage/logs/cron.log';
+
+    /**
+     * The cron line for this server: the full path of the PHP CLI of the same version as the website (on cPanel
+     * plain "php" in cron is often another, older PHP), and the output in storage/logs/cron.log instead of /dev/null.
+     */
+    public static function cronLine(): string
+    {
+        return '* * * * * cd ' . base_path() . ' && ' . self::phpCli() . ' artisan schedule:run > ' . self::CRON_LOG . ' 2>&1';
+    }
+
+    /** Best guess at the PHP CLI binary matching the PHP that serves the site. */
+    public static function phpCli(): string
+    {
+        $binary = PHP_BINARY;
+        $version = PHP_MAJOR_VERSION . PHP_MINOR_VERSION; // 84
+
+        if (preg_match('#^(/opt/cpanel/ea-php\d+)/#', $binary, $m)) {
+            return $m[1] . '/root/usr/bin/php';
+        }
+        if (preg_match('#^(/opt/alt/php\d+)/#', $binary, $m)) { // CloudLinux alt-php
+            return $m[1] . '/usr/bin/php';
+        }
+        if (PHP_SAPI === 'cli' && $binary !== '') {
+            return $binary;
+        }
+        if ($binary !== '' && preg_match('#/s?bin/php-fpm[\d.]*$|/s?bin/php-cgi[\d.]*$#', $binary)) {
+            return preg_replace('#/s?bin/php-(fpm|cgi)[\d.]*$#', '/bin/php', $binary);
+        }
+        if (is_file("/opt/cpanel/ea-php{$version}/root/usr/bin/php")) {
+            return "/opt/cpanel/ea-php{$version}/root/usr/bin/php";
+        }
+
+        return "/usr/local/bin/ea-php{$version}";
+    }
+
+    /** @return array{at: \Illuminate\Support\Carbon, lines: list<string>}|null the last cron run's output */
+    public static function cronLog(): ?array
+    {
+        $path = base_path(self::CRON_LOG);
+        if (!is_file($path)) {
+            return null;
+        }
+        $lines = array_slice(array_values(array_filter(array_map('rtrim', (array) @file($path)), fn($l) => $l !== '')), -15);
+
+        return ['at' => \Illuminate\Support\Carbon::createFromTimestamp((int) filemtime($path)), 'lines' => $lines];
     }
 
     private function databaseOk(): bool

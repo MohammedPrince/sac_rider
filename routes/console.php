@@ -6,8 +6,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// Everything here needs the scheduler. On the server, one cron line (cPanel > Cron Jobs, every minute):
-//   * * * * * cd /path/to/SAC && php artisan schedule:run >> /dev/null 2>&1
+// Everything here needs the scheduler. On the server, ONE cron line (cPanel > Cron Jobs, every minute), with the
+// full path of PHP 8.4 (plain "php" in cron is often an older PHP, and Laravel then stops at once). Admin > Server
+// tools shows the exact line for this server:
+//   * * * * * cd /path/to/SAC && /opt/cpanel/ea-php84/root/usr/bin/php artisan schedule:run > storage/logs/cron.log 2>&1
 // Locally: php artisan schedule:work
 
 // Queued jobs: push notifications to riders' phones (SendNotificationPush) and Strava uploads that Strava is
@@ -26,7 +28,10 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('sac:backup')->dailyAt('02:30')->withoutOverlapping();
 
 // Heartbeat: Server tools shows "scheduler running" when this ran in the last 3 minutes.
-Schedule::call(fn() => Cache::forever(ServerToolsRepository::HEARTBEAT_KEY, now()->timestamp))
+Schedule::call(function () {
+    Cache::forever(ServerToolsRepository::HEARTBEAT_KEY, now()->timestamp);
+    Cache::forever(ServerToolsRepository::HEARTBEAT_KEY . ':php', PHP_VERSION);
+})
     ->everyMinute()
     ->name('scheduler-heartbeat');
 

@@ -198,4 +198,27 @@ class ServerToolsTest extends ApiTestCase
             @unlink($path);
         }
     }
+
+    public function test_without_the_scheduler_the_page_gives_the_cron_line_and_the_last_cron_output(): void
+    {
+        \Illuminate\Support\Facades\Cache::forget(\App\Repositories\Admin\ServerToolsRepository::HEARTBEAT_KEY);
+        $line = \App\Repositories\Admin\ServerToolsRepository::cronLine();
+        $this->assertStringContainsString('cd ' . base_path() . ' && ', $line);
+        $this->assertStringContainsString(' artisan schedule:run > storage/logs/cron.log 2>&1', $line);
+        $this->assertStringNotContainsString('/dev/null', $line);
+
+        $log = base_path(\App\Repositories\Admin\ServerToolsRepository::CRON_LOG);
+        $had = is_file($log) ? file_get_contents($log) : null;
+        file_put_contents($log, "Your Composer dependencies require a PHP version \">= 8.4.0\".
+");
+        try {
+            $this->as('super_admin')
+                ->get(route('admin.server-tools.index'))
+                ->assertOk()
+                ->assertSee($line)
+                ->assertSee('require a PHP version');
+        } finally {
+            $had === null ? @unlink($log) : file_put_contents($log, $had);
+        }
+    }
 }

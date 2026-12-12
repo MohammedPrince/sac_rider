@@ -62,6 +62,14 @@ return [
         'not_linked' => 'Missing',
         'disk_free' => 'Free disk space',
         'cron_hint' => 'The scheduler is not running, so push notifications, Strava uploads and the nightly backup do not happen on their own. Add this cron job on the server (cPanel > Cron Jobs, every minute):',
+        'cron_steps' => [
+            'In cPanel > Cron Jobs keep ONE line, every minute (* * * * *), and paste the command above. Delete the others: the scheduler already runs the queue every minute.',
+            'Leave out "sleep $((RANDOM % 60))": it is not needed, and a wrong % breaks the whole line.',
+            'Use the full PHP path (:php). Plain "php" in cron is often an older PHP, and Laravel then stops before it starts.',
+            'Within 2 minutes this page shows "Running". If not, the last cron output appears here.',
+        ],
+        'cron_log' => 'Last cron output (:when):',
+        'cron_log_none' => 'No cron output yet: the cron job has not run with the command above.',
         'commands_title' => 'Commands',
         'commands_hint' => 'Run a maintenance command on the server. The output shows here.',
         'groups' => [
