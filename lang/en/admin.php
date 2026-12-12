@@ -440,6 +440,13 @@ return [
     ],
 
     'riders' => [
+        'select_all' => 'Select all riders on this page',
+        'select_rider' => 'Select :name',
+        'delete_selected' => 'Delete selected',
+        'selected_count' => ':count selected',
+        'confirm_bulk_delete' => 'Delete the selected riders? They are signed out on every phone and can no longer sign in.',
+        'bulk_deleted' => ':count riders deleted.',
+        'bulk_deleted_some' => ':count riders deleted, :failed could not be deleted. See the log in Server tools.',
         'confirm_delete_rider' => 'Delete :name? They are signed out on every phone and can no longer sign in.',
         'member_code' => 'Member ID',
         'eyebrow' => 'MEMBERS',

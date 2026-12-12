@@ -286,6 +286,30 @@ class RiderRepository
         }
     }
 
+    /**
+     * "Delete selected" on the riders list: each rider as deleteRider() does (Strava, tokens, devices, soft delete).
+     * Riders already gone are skipped.
+     */
+    public function deleteRiders(array $ids): array
+    {
+        $deleted = 0;
+        $failed = 0;
+        foreach (Rider::whereIn('id', $ids)->pluck('id') as $id) {
+            $this->deleteRider($id)['success'] ? $deleted++ : $failed++;
+        }
+
+        if ($deleted > 0) {
+            ActivityLogger::log('riders_deleted', "Deleted {$deleted} riders from the list", null, ['count' => $deleted]);
+        }
+
+        return [
+            'success' => $failed === 0 && $deleted > 0,
+            'message' => $failed > 0
+                ? __('admin.riders.bulk_deleted_some', ['count' => $deleted, 'failed' => $failed])
+                : __('admin.riders.bulk_deleted', ['count' => $deleted]),
+        ];
+    }
+
     public function groupOptions()
     {
         return Group::where('is_active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_ar']);

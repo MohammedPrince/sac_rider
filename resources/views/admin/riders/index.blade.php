@@ -12,6 +12,7 @@
     @endif
 @endsection
 @section('content')
+    @php $bulk = auth('admin')->user()->isSuperAdmin() && $riders->count() > 0; @endphp
     <div class="filter-bar">
         <nav class="tabs" aria-label="{{ __('admin.common.status') }}">
             <a href="{{ route('admin.riders.index', array_filter(['q' => $search])) }}" class="{{ $status ? '' : 'active' }}">{{ __('admin.common.all') }}<span>{{ array_sum($counts) }}</span></a>
@@ -32,11 +33,22 @@
                 <h2>{{ __('admin.riders.list') }}</h2>
                 <p>{{ __('admin.riders.count', ['count' => $riders->total()]) }}</p>
             </div>
+            @if ($bulk)
+                {{-- The row checkboxes belong to this form (form="bulk-delete"): the rows hold their own forms. --}}
+                <form id="bulk-delete" method="POST" action="{{ route('admin.riders.destroy-many') }}" class="bulk-bar" data-confirm="{{ __('admin.riders.confirm_bulk_delete') }}" data-bulk>
+                    @csrf @method('DELETE')
+                    <span class="muted" data-bulk-count data-template="{{ __('admin.riders.selected_count', ['count' => '#']) }}" hidden></span>
+                    <button type="submit" class="btn btn-danger btn-sm" data-bulk-submit disabled>{{ __('admin.riders.delete_selected') }}</button>
+                </form>
+            @endif
         </div>
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
                     <tr>
+                        @if ($bulk)
+                            <th class="check-col"><input type="checkbox" data-bulk-all aria-label="{{ __('admin.riders.select_all') }}"></th>
+                        @endif
                         <th>{{ __('admin.riders.name') }}</th>
                         <th>{{ __('admin.riders.phone') }}</th>
                         <th>{{ __('admin.riders.city') }}</th>
@@ -50,6 +62,9 @@
                 <tbody>
                     @forelse ($riders as $rider)
                         <tr>
+                            @if ($bulk)
+                                <td class="check-col"><input type="checkbox" name="ids[]" value="{{ $rider->id }}" form="bulk-delete" data-bulk-item aria-label="{{ __('admin.riders.select_rider', ['name' => $rider->full_name]) }}"></td>
+                            @endif
                             <td><a href="{{ route('admin.riders.show', $rider->id) }}"><strong>{{ $rider->full_name }}</strong></a></td>
                             <td dir="ltr" class="ltr">{{ $rider->phone }}</td>
                             <td>{{ $rider->city ?: '—' }}</td>
@@ -88,7 +103,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="empty">—</td></tr>
+                        <tr><td colspan="{{ $bulk ? 9 : 8 }}" class="empty">—</td></tr>
                     @endforelse
                 </tbody>
             </table>

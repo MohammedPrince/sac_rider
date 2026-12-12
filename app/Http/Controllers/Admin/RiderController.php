@@ -164,4 +164,20 @@ class RiderController extends Controller
     {
         return $this->redirectWith($this->riderService->deleteRider($id), 'admin.riders.index');
     }
+
+    /** The riders ticked on the list ("Delete selected"). */
+    public function destroyMany(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'max:200'],
+            'ids.*' => ['integer', 'distinct'],
+        ]);
+
+        return back()->with(...$this->flash($this->riderService->deleteRiders($data['ids'])));
+    }
+
+    private function flash(array $result): array
+    {
+        return [$result['success'] ? 'success' : 'error', $result['message']];
+    }
 }

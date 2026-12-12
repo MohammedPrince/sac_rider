@@ -19,6 +19,28 @@
         });
     });
 
+    // Lists with "Delete selected": a select-all box, a count, and a button that works only with a selection.
+    const bulk = document.querySelector('[data-bulk]');
+    if (bulk) {
+        const items = () => Array.from(document.querySelectorAll('[data-bulk-item]'));
+        const all = document.querySelector('[data-bulk-all]');
+        const count = bulk.querySelector('[data-bulk-count]');
+        const submit = bulk.querySelector('[data-bulk-submit]');
+        const update = () => {
+            const ticked = items().filter((i) => i.checked).length;
+            submit.disabled = ticked === 0;
+            count.hidden = ticked === 0;
+            count.textContent = count.getAttribute('data-template').replace('#', ticked);
+            if (all) {
+                all.checked = ticked > 0 && ticked === items().length;
+                all.indeterminate = ticked > 0 && ticked < items().length;
+            }
+        };
+        items().forEach((i) => i.addEventListener('change', update));
+        if (all) all.addEventListener('change', () => { items().forEach((i) => { i.checked = all.checked; }); update(); });
+        update();
+    }
+
     // Copy buttons: data-copy="#element" copies that element's text.
     document.querySelectorAll('[data-copy]').forEach((button) => {
         button.addEventListener('click', async () => {

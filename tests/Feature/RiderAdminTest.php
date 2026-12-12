@@ -103,4 +103,40 @@ class RiderAdminTest extends ApiTestCase
         $this->post(route('admin.riders.status', $rider->id), ['action' => 'suspend'])->assertSessionHas('success');
         $this->assertSame('suspended', $rider->refresh()->status);
     }
+
+    public function test_a_super_admin_deletes_the_selected_riders(): void
+    {
+        $a = $this->rider();
+        $b = $this->rider();
+        $keep = $this->rider();
+        $a->createToken('mobile');
+
+        $this->actingAs($this->coach('super_admin'), 'admin')
+            ->get(route('admin.riders.index'))
+            ->assertSee('data-bulk-all', false)
+            ->assertSee('name="ids[]" value="' . $a->id . '"', false);
+
+        $this->from(route('admin.riders.index'))
+            ->delete(route('admin.riders.destroy-many'), ['ids' => [$a->id, $b->id, 999999]])
+            ->assertRedirect(route('admin.riders.index'))
+            ->assertSessionHas('success', '2 riders deleted.');
+
+        $this->assertSoftDeleted($a);
+        $this->assertSoftDeleted($b);
+        $this->assertNotSoftDeleted($keep);
+        $this->assertSame(0, $a->tokens()->count());
+
+        $this->delete(route('admin.riders.destroy-many'), ['ids' => []])->assertSessionHasErrors('ids');
+    }
+
+    public function test_a_coach_cannot_delete_selected_riders(): void
+    {
+        $rider = $this->rider();
+
+        $this->actingAs($this->coach(), 'admin')
+            ->get(route('admin.riders.index'))
+            ->assertDontSee('data-bulk-all', false);
+        $this->delete(route('admin.riders.destroy-many'), ['ids' => [$rider->id]])->assertForbidden();
+        $this->assertNotSoftDeleted($rider);
+    }
 }

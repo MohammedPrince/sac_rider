@@ -440,6 +440,13 @@ return [
     ],
 
     'riders' => [
+        'select_all' => 'تحديد كل الدراجين في هذه الصفحة',
+        'select_rider' => 'تحديد :name',
+        'delete_selected' => 'حذف المحدد',
+        'selected_count' => 'تم تحديد :count',
+        'confirm_bulk_delete' => 'حذف الدراجين المحددين؟ سيُسجَّل خروجهم من كل الهواتف ولن يتمكنوا من الدخول.',
+        'bulk_deleted' => 'تم حذف :count دراج.',
+        'bulk_deleted_some' => 'تم حذف :count دراج، وتعذّر حذف :failed. راجع السجل في أدوات الخادم.',
         'confirm_delete_rider' => 'حذف :name؟ سيُسجَّل خروجه من كل الهواتف ولن يتمكن من الدخول.',
         'member_code' => 'رقم العضوية',
         'eyebrow' => 'الأعضاء',

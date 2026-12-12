@@ -59,6 +59,11 @@ class RiderService
         return $this->repository->resetPassword($id);
     }
 
+    public function deleteRiders(array $ids): array
+    {
+        return $this->repository->deleteRiders($ids);
+    }
+
     public function deleteRider(int $id): array
     {
         return $this->repository->deleteRider($id);

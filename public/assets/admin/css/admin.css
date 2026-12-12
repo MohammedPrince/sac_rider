@@ -285,3 +285,8 @@ input[dir="ltr"], .ltr { direction: ltr; text-align: start; }
 .tool { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .tool .btn { align-self: flex-start; }
 .tool code { font-size: 11px; }
+
+/* "Delete selected" on lists (riders) */
+.bulk-bar { display: flex; align-items: center; gap: 10px; margin: 0; }
+.data-table .check-col { width: 36px; text-align: center; }
+.data-table .check-col input { width: 16px; height: 16px; cursor: pointer; }
