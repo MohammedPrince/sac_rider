@@ -69,9 +69,11 @@ class RiderSetupTest extends ApiTestCase
                 ->assertJsonPath('reason', 'invalid_setup_phone')
                 ->assertJsonPath('errors.phone.0', __('api.errors.invalid_setup_phone', [], 'ar'));
         }
-        // Email plus a phone or a code is required.
+        // Two of phone, email and code are needed: an email alone gets the same answer.
         $this->api('POST', 'rider/setup/check', ['email' => 'a@sac.test'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'code']);
+            ->assertUnprocessable()->assertJsonPath('reason', 'invalid_setup_phone');
+        $this->api('POST', 'rider/setup/check', [])
+            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'email']);
     }
 
     public function test_five_wrong_phone_numbers_lock_the_setup_until_the_club_resets_it(): void
@@ -198,19 +200,31 @@ class RiderSetupTest extends ApiTestCase
         $this->assertTrue(ActivityLog::where('action', 'rider_password_reset')->exists());
     }
 
-    public function test_a_rider_without_email_gets_no_code_and_viewers_cannot_reset(): void
+    public function test_a_rider_without_email_gets_a_code_and_sets_the_password_with_the_phone(): void
     {
-        $rider = $this->rider('approved');
+        $rider = $this->rider('approved', ['phone' => '0912888777']);
         $this->actingAs($this->superAdmin(), 'admin')
             ->post(route('admin.riders.reset-password', $rider->id))
-            ->assertSessionHas('error', __('admin.riders.setup_needs_email'))
-            ->assertSessionMissing('setup_code.0');
-        $this->assertNull($rider->refresh()->setup_code_hash);
+            ->assertSessionHas('setup_code');
+        $code = session('setup_code');
+
+        $this->api('POST', 'rider/setup/check', ['phone' => '0912888777', 'code' => '000000'])
+            ->assertUnprocessable()->assertJsonPath('reason', 'invalid_setup_code');
+        $this->api('POST', 'rider/setup/password', [
+            'phone' => '+249 912 888 777', 'code' => $code, 'password' => 'new-pass-12', 'password_confirmation' => 'new-pass-12',
+        ])->assertOk()->assertJsonPath('data.rider.id', $rider->id);
+
+        // From now on: phone number + password.
+        $this->api('POST', 'rider/login', ['phone' => '0912888777', 'password' => 'new-pass-12', 'device_id' => 'same-phone'])
+            ->assertStatus(409)->assertJsonPath('reason', 'signed_in_elsewhere'); // the setup phone is still signed in
+        $rider->tokens()->delete();
+        $this->api('POST', 'rider/login', ['phone' => '0912888777', 'password' => 'new-pass-12'])->assertOk();
+        $this->api('POST', 'rider/login', ['phone' => '0912888777', 'password' => 'wrong-pass'])
+            ->assertUnprocessable()->assertJsonPath('reason', 'invalid_credentials');
 
         $viewer = new Admin();
         $viewer->forceFill(['name' => 'V', 'username' => 'viewer1', 'password' => 'x', 'role' => 'viewer', 'is_active' => true])->save();
-        $withEmail = $this->rider('approved', ['email' => 'v@sac.test']);
-        $this->actingAs($viewer, 'admin')->post(route('admin.riders.reset-password', $withEmail->id))->assertForbidden();
+        $this->actingAs($viewer, 'admin')->post(route('admin.riders.reset-password', $rider->id))->assertForbidden();
     }
 
     public function test_a_suspended_rider_learns_it_only_with_the_right_code(): void

@@ -64,10 +64,8 @@ class RiderRepository
 
         ActivityLogger::log('rider_added', "Added rider \"{$rider->full_name}\" and sent the registration form", $rider);
 
-        $code = null;
-        if ($rider->email) {
-            $code = $this->resetPassword($rider->id)['code'] ?? null;
-        }
+        // The rider signs in with the phone number; the code lets them set a password (needed without an email).
+        $code = $this->resetPassword($rider->id)['code'] ?? null;
 
         return [
             'success' => true,
@@ -86,10 +84,11 @@ class RiderRepository
                 $q->where(function ($q) use ($search) {
                     $q->where('full_name', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('member_code', 'like', "%{$search}%");
                 });
             })
-            ->orderByRaw("FIELD(status, 'pending', 'approved', 'suspended', 'rejected')")
+            ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'suspended' THEN 2 ELSE 3 END")
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
@@ -174,16 +173,13 @@ class RiderRepository
     }
 
     /**
-     * The admin types a new app password for the rider (rider page, "App sign-in"). The rider signs in with email +
-     * this password; any setup code is cancelled and every phone is signed out.
+     * The admin types a new app password for the rider (rider page, "App sign-in"). The rider signs in with their phone
+     * number + this password; any setup code is cancelled and every phone is signed out.
      */
     public function changePassword(int $id, string $password): array
     {
         try {
             $rider = Rider::findOrFail($id);
-            if (!$rider->email) {
-                return ['success' => false, 'message' => __('admin.riders.setup_needs_email')];
-            }
 
             DB::transaction(fn() => $this->applyPassword($rider, $password));
             $this->logPasswordChange($rider);
@@ -224,9 +220,6 @@ class RiderRepository
     {
         try {
             $rider = Rider::findOrFail($id);
-            if (!$rider->email) {
-                return ['success' => false, 'message' => __('admin.riders.setup_needs_email')];
-            }
 
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $hadPassword = (bool) $rider->password;

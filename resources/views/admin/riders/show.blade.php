@@ -114,6 +114,7 @@
             <section class="panel">
                 <div class="panel-heading"><h2>{{ __('admin.riders.profile') }}</h2></div>
                 <dl class="facts panel-body">
+                    @if ($rider->member_code)<div><dt>{{ __('admin.riders.member_code') }}</dt><dd dir="ltr" class="ltr">{{ $rider->member_code }}</dd></div>@endif
                     <div><dt>{{ __('admin.riders.phone') }}</dt><dd dir="ltr" class="ltr">{{ $rider->phone }}</dd></div>
                     <div><dt>{{ __('admin.riders.email') }}</dt><dd dir="ltr" class="ltr">{{ $rider->email ?: '—' }}</dd></div>
                     <div><dt>{{ __('admin.riders.city') }}</dt><dd>{{ $rider->city ?: '—' }}</dd></div>
@@ -128,7 +129,6 @@
 
             @php
                 $access = match (true) {
-                    !$rider->email => 'no_email',
                     (bool) $rider->password => 'password_set',
                     $rider->hasSetupCode() => 'waiting',
                     $rider->setup_code_hash !== null => 'expired',
@@ -146,13 +146,12 @@
                                 <button type="button" class="btn btn-secondary" data-copy="#setup-code" data-copied="{{ __('admin.riders.copied') }}">{{ __('admin.riders.copy') }}</button>
                             </div>
                             <p style="margin:6px 0 0">{{ __('admin.riders.setup_code_once', ['days' => \App\Models\Rider::SETUP_CODE_DAYS]) }}</p>
-                            <p style="margin:6px 0 0">{{ __('admin.riders.setup_code_steps', ['email' => $rider->email]) }}</p>
+                            <p style="margin:6px 0 0">{{ __('admin.riders.setup_code_steps', ['phone' => $rider->phone]) }}</p>
                         </div>
                     @endif
 
                     <p style="margin:0">
                         @switch($access)
-                            @case('no_email') {{ __('admin.riders.access_no_email') }} @break
                             @case('password_set') {{ __('admin.riders.access_password_set') }} @break
                             @case('waiting') {{ __('admin.riders.access_waiting', ['date' => $rider->setup_code_expires_at->format('Y-m-d')]) }} @break
                             @case('expired') {{ __('admin.riders.access_expired') }} @break
@@ -160,7 +159,7 @@
                         @endswitch
                     </p>
 
-                    @if (auth('admin')->user()->canEdit() && $access !== 'no_email')
+                    @if (auth('admin')->user()->canEdit())
                         <form method="POST" action="{{ route('admin.riders.reset-password', $rider->id) }}"
                               data-confirm="{{ $access === 'password_set' ? __('admin.riders.confirm_reset_password') : __('admin.riders.confirm_setup_code') }}">
                             @csrf

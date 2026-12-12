@@ -223,3 +223,35 @@ p { margin: 0 0 1em; }
     .phone { width: 270px; }
     .brand small { display: none; }
 }
+
+/* Privacy policy, terms and the rider guide (site/page.blade.php); also printed to the guide PDFs. */
+.doc-nav { display: flex; align-items: center; gap: 10px; }
+.doc-nav .lang { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; }
+.doc { padding-block: 40px 64px; }
+.doc h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); color: var(--navy); }
+.doc h2 { font-size: 1.25rem; color: var(--navy); margin-top: 1.6em; }
+.doc-eyebrow { color: var(--sky); font-weight: 700; margin: 0 0 6px; }
+.doc-updated { color: #5B6B7B; font-size: .9rem; margin-top: -4px; }
+.doc-intro { font-size: 1.08rem; }
+.doc a { color: #1677B3; }
+.doc li { margin-bottom: 6px; }
+.doc-steps li::marker { color: var(--sky); font-weight: 700; }
+.doc-toc { background: #F3F7FB; border: 1px solid var(--line); border-radius: 16px; padding: 16px 22px; margin-block: 24px; }
+.doc-toc h2 { margin-top: 0; font-size: 1rem; }
+.doc-toc ol { columns: 2; column-gap: 32px; margin: 0; padding-inline-start: 20px; }
+.doc-toc a { text-decoration: none; }
+.doc-contact { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: #5B6B7B; }
+.doc-footer { padding-top: 0; }
+.doc-footer .footer-bottom { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+.doc-footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+.doc-footer-links a { color: var(--on-navy); text-decoration: none; }
+@media (max-width: 640px) { .doc-toc ol { columns: 1; } }
+@media print {
+    @page { size: A4; margin: 16mm 15mm; }
+    .doc-page .nav, .doc-page .doc-footer, .doc-page .skip { display: none; }
+    .doc { padding: 0; width: 100%; }
+    .doc-section { break-inside: avoid-page; }
+    .doc h2 { break-after: avoid; }
+    .doc a { color: inherit; text-decoration: none; }
+}
+.doc-note { color: #5B6B7B; font-size: .95rem; }

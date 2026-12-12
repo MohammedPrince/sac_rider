@@ -81,13 +81,14 @@ class AuthRepository
     }
 
     /**
-     * Email + password, as set by the club in the admin panel. A wrong email and a wrong password get the
-     * same answer, so the API does not tell who is a member. Never log the email or the password.
+     * Phone number (or, for older app versions, email) + password. A wrong number and a wrong password get the
+     * same answer, so the API does not tell who is a member. Never log the phone, the email or the password.
      */
-    public function login(string $email, string $password, ?string $deviceId = null): array
+    public function login(?string $phone, ?string $email, string $password, ?string $deviceId = null): array
     {
-        $email = mb_strtolower(trim($email));
-        $rider = Rider::where('email', $email)->first();
+        $rider = $phone !== null
+            ? Rider::where('phone', $phone)->first()
+            : Rider::where('email', mb_strtolower(trim((string) $email)))->first();
 
         if (!$rider || !$rider->password) {
             Hash::check($password, self::dummyHash()); // same time as a real check
@@ -111,7 +112,7 @@ class AuthRepository
      * First sign-in (or after a reset by the club), step 1: checks email + the setup code from the admin panel
      * without using it up, so the app can then ask for the new password.
      */
-    public function checkSetupCode(string $email, ?string $code, ?string $phone = null): void
+    public function checkSetupCode(?string $email, ?string $code, ?string $phone = null): void
     {
         $this->riderForSetup($email, $code, $phone);
     }
@@ -121,11 +122,11 @@ class AuthRepository
      * and signs this one in. The setup code comes from the club, so this is also how a rider moves to a new
      * phone (old phone lost or changed): the club presses "Reset password".
      */
-    public function setPassword(string $email, ?string $code, string $password, ?string $deviceId = null, ?string $phone = null): array
+    public function setPassword(?string $email, ?string $code, string $password, ?string $deviceId = null, ?string $phone = null): array
     {
         $rider = $this->riderForSetup($email, $code, $phone);
 
-        return $this->issueToken($rider, $phone !== null ? 'setup_phone' : 'setup_code', $deviceId, function () use ($rider, $password) {
+        return $this->issueToken($rider, $code === null ? 'setup_phone' : 'setup_code', $deviceId, function () use ($rider, $password) {
             $rider->tokens()->delete();
             $rider->forceFill([
                 'password' => $password, // "hashed" cast
@@ -140,10 +141,8 @@ class AuthRepository
      * 422 invalid_setup_code for an unknown email, a wrong, expired or spent code alike: the API never says who is
      * a member. The fifth wrong try spends the code. Blocked riders learn their status only with the right code.
      */
-    private function riderForSetupCode(string $email, string $code): Rider
+    private function riderForSetupCode(?Rider $rider, string $code): Rider
     {
-        $rider = Rider::where('email', mb_strtolower(trim($email)))->first();
-
         if (!$rider || !$rider->hasSetupCode()) {
             Hash::check($code, self::dummyHash()); // same time as a real check
             throw $this->invalidSetupCode();
@@ -158,10 +157,23 @@ class AuthRepository
         return $rider;
     }
 
-    /** The app proves who the rider is with the phone number (first time) or a setup code from the club. */
-    private function riderForSetup(string $email, ?string $code, ?string $phone): Rider
+    /**
+     * Who the rider is, from two of: the phone number on file, the email on file, a setup code from the club.
+     * Phone + email (first time, no password yet), phone + code (riders without an email, or after a reset), and
+     * email + code (older app versions).
+     */
+    private function riderForSetup(?string $email, ?string $code, ?string $phone): Rider
     {
-        return $phone !== null ? $this->riderForPhone($email, $phone) : $this->riderForSetupCode($email, (string) $code);
+        $byEmail = fn() => $email !== null ? Rider::where('email', mb_strtolower(trim($email)))->first() : null;
+
+        if ($code !== null) {
+            return $this->riderForSetupCode($phone !== null ? Rider::where('phone', $phone)->first() : $byEmail(), $code);
+        }
+        if ($phone !== null && $email !== null) {
+            return $this->riderForPhone($email, $phone);
+        }
+
+        throw $this->invalidSetupPhone();
     }
 
     /**
@@ -280,6 +292,45 @@ class AuthRepository
         static $hash = null;
 
         return $hash ??= Hash::make('sac-no-such-rider');
+    }
+
+    /**
+     * The signed-in rider changes their password in the app. Riders who signed in with an SMS code and never set
+     * one may set one without current_password. Keeps this phone signed in and signs out every other phone.
+     */
+    public function changePassword(Rider $rider, ?string $current, string $password): array
+    {
+        if ($rider->password && ($current === null || !Hash::check($current, $rider->password))) {
+            throw ApiException::make(422, 'wrong_password', ['current_password' => [__('api.errors.wrong_password')]]);
+        }
+
+        try {
+            $tokenId = $rider->currentAccessToken()?->getKey();
+            DB::transaction(function () use ($rider, $password, $tokenId) {
+                $rider->tokens()->when($tokenId, fn($q) => $q->whereKeyNot($tokenId))->delete();
+                $rider->forceFill([
+                    'password' => $password, // "hashed" cast
+                    'setup_code_hash' => null,
+                    'setup_code_expires_at' => null,
+                    'setup_code_attempts' => 0,
+                ])->save();
+            });
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['success' => false];
+        }
+
+        ActivityLogger::log(
+            'rider_password_changed',
+            'Rider changed their password in the app',
+            $rider,
+            [],
+            ['type' => 'rider', 'id' => $rider->id, 'name' => $rider->full_name],
+            'auth',
+        );
+
+        return ['success' => true];
     }
 
     /** Ends this phone's session; with its FCM token, the phone also stops receiving the rider's pushes. */

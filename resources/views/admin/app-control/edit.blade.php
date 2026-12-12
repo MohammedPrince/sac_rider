@@ -30,11 +30,11 @@
                 </div>
                 <div class="form-grid">
                     <div class="form-group"><label for="message_en">{{ __('admin.app_control.message_en') }}</label>
-                        <textarea class="form-control" id="message_en" name="message_en" maxlength="500" dir="ltr" placeholder="{{ __('api.errors.app_disabled', [], 'en') }}">{{ old('message_en', $settings['message_en']) }}</textarea>
+                        <textarea class="form-control" id="message_en" name="message_en" maxlength="500" dir="ltr" >{{ old('message_en', $settings['message_en'] ?: __('api.errors.app_disabled', [], 'en')) }}</textarea>
                         @error('message_en')<small class="text-danger">{{ $message }}</small>@enderror
                     </div>
                     <div class="form-group"><label for="message_ar">{{ __('admin.app_control.message_ar') }}</label>
-                        <textarea class="form-control" id="message_ar" name="message_ar" maxlength="500" dir="rtl" placeholder="{{ __('api.errors.app_disabled', [], 'ar') }}">{{ old('message_ar', $settings['message_ar']) }}</textarea>
+                        <textarea class="form-control" id="message_ar" name="message_ar" maxlength="500" dir="rtl" >{{ old('message_ar', $settings['message_ar'] ?: __('api.errors.app_disabled', [], 'ar')) }}</textarea>
                         @error('message_ar')<small class="text-danger">{{ $message }}</small>@enderror
                     </div>
                 </div>

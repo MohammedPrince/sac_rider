@@ -41,6 +41,15 @@ class RiderController extends ApiController
         return $this->data(new RiderResource($this->rider($request)));
     }
 
+    /** DELETE rider/account {current_password}: soft-deletes the account and signs out everywhere. */
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        $data = $request->validate(['current_password' => ['nullable', 'string', 'max:255']]);
+        $this->ensureSuccess($this->service->deleteAccount($this->rider($request), $data['current_password'] ?? null));
+
+        return $this->data(null);
+    }
+
     public function updateProfile(Request $request): JsonResponse
     {
         $data = $request->validate([

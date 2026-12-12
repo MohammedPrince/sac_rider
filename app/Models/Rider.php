@@ -35,6 +35,7 @@ class Rider extends Model
         'max_hr',
         'language',
         'admin_note',
+        'member_code',
     ];
 
     /** A setup code (first sign-in or password reset) works this many days. */
@@ -48,7 +49,7 @@ class Rider extends Model
     /** Phones are kept in the local form (0912345678), however they were typed. */
     public function setPhoneAttribute(?string $value): void
     {
-        $this->attributes['phone'] = \App\Support\Phone::normalize($value) ?? $value;
+        $this->attributes['phone'] = \App\Support\Phone::normalizeAny($value) ?? $value;
     }
 
     protected function casts(): array

@@ -12,9 +12,11 @@ use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RiderController;
+use App\Http\Controllers\Admin\RiderImportController;
 use App\Http\Controllers\Admin\WorkoutController;
 use App\Http\Controllers\Site\DownloadController;
 use App\Http\Controllers\Site\LandingController;
+use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\SitemapController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +33,13 @@ Route::get('/', [LandingController::class, 'index'])->middleware('count.visit')-
 Route::get('/download/android', [DownloadController::class, 'android'])->middleware('throttle:30,1')->name('download.android');
 
 // For search engines: public pages only (never the admin panel).
+// Privacy policy, terms of use and the rider guide (linked from the app and the Play listing).
+Route::controller(PageController::class)->group(function () {
+    Route::get('/privacy', 'privacy')->name('privacy');
+    Route::get('/terms', 'terms')->name('terms');
+    Route::get('/guide', 'guide')->name('guide');
+});
+
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 /*
@@ -66,6 +75,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('riders')->name('riders.')->controller(RiderController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+
+            // The club's member list (Baserow CSV export).
+            Route::middleware('admin.role:super_admin')->controller(RiderImportController::class)->group(function () {
+                Route::get('/import', 'create')->name('import');
+                Route::post('/import', 'store')->name('import.store');
+            });
 
             Route::middleware('admin.role:super_admin,coach')->group(function () {
                 Route::get('/create', 'create')->name('create');

@@ -225,6 +225,9 @@
             <a href="{{ $links['club_url'] }}" target="_blank" rel="noopener">{{ __('site.footer.club_site') }}</a>
             <a class="fb" href="{{ $links['facebook_url'] }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21z"/></svg>{{ __('site.footer.facebook') }}</a>
             <a href="{{ $links['join_form_url'] }}" target="_blank" rel="noopener">{{ __('site.footer.join') }}</a>
+            <a href="{{ route('guide', ['lang' => $lang]) }}">{{ __('legal.guide_link') }}</a>
+            <a href="{{ route('privacy', ['lang' => $lang]) }}">{{ __('legal.privacy_link') }}</a>
+            <a href="{{ route('terms', ['lang' => $lang]) }}">{{ __('legal.terms_link') }}</a>
             <a href="?lang={{ __('site.other_language_code') }}" lang="{{ __('site.other_language_code') }}">{{ __('site.other_language') }}</a>
         </nav>
         <div class="counter" aria-label="{{ __('site.footer.visitors_today') }}">

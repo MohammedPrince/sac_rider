@@ -56,7 +56,7 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
 - Plans: `tbl_plan_items` (week, day 1 = Monday ... 7 = Sunday, workout_id);
   assigned to a rider or a group through `tbl_plan_assignments`.
 - The club creates rider accounts in the admin panel (non-members fill in the club's join form); riders sign in
-  to the app with email + password (set by the club), or a one-time SMS code. `pending` riders may sign in and browse; only `approved` riders start plans
+  to the app with phone number + password (the app has no SMS-code sign-in any more). `pending` riders may sign in and browse; only `approved` riders start plans
   and upload rides; `rejected` / `suspended` cannot sign in.
 - `tbl_rides` is filled by the rider API. `power_source` = `gps_estimate | power_meter | trainer`
   (`gps_estimate` power is estimated: label it so wherever the admin panel shows it).
@@ -77,10 +77,11 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
   `{"message", "reason", "errors"}`, built by `App\Exceptions\ApiExceptionRenderer`; throw
   `ApiException::make($status, 'reason')` for expected failures. Messages come from `lang/{en,ar}/api.php`
   (`Accept-Language`, `SetApiLocale`); 403 messages are shown to riders as they are.
-- Sign-in: `POST /rider/login` (email + password; 422 `invalid_credentials` for any wrong pair, so the API never
-  says who is a member) or the SMS code. First sign-in / password reset: the rider page's "App sign-in" panel makes
-  a 6-digit setup code (hashed in `tbl_riders.setup_code_*`, 7 days, 5 wrong tries, shown once); the app sends
-  email + code to `rider/setup/check`, then `rider/setup/password`. Setup fields are in `LogsActivity`'s secret list.
+- Sign-in: `POST /rider/login` (phone + password; email + password for older apps; 422 `invalid_credentials` for
+  any wrong pair, so the API never says who is a member). `/rider/otp/…` stays for older apps only. First sign-in /
+  password reset: the app sends phone + email on file (no password set yet) or phone + a 6-digit setup code from the
+  rider page's "App sign-in" panel (hashed in `tbl_riders.setup_code_*`, 7 days, 5 wrong tries, shown once; needed
+  for riders without an email) to `rider/setup/check`, then `rider/setup/password`. Setup fields are in `LogsActivity`'s secret list.
   Delete revokes tokens and push devices; suspend blocks through `rider.active`. Tokens last
   `services.rider_api.token_days` (365); `sanctum:prune-expired` runs daily (needs `php artisan schedule:work`).
 - Auth: Sanctum bearer tokens on `Rider` (`HasApiTokens`). Middleware `rider.active` (blocks rejected/suspended)
@@ -109,6 +110,19 @@ Controller (app/Http/Controllers/Admin)  -> validates the request, picks the vie
   link, message; same idea as sunXfinder's `tbl_app_versions`). Settings live in `tbl_app_settings`, cached
   (`app_releases`). `GET /app/status` carries them as `update`; the app compares its own version.
   PHP's `upload_max_filesize` / `post_max_size` must be above the APK size (the page shows the limit).
+
+- Import riders (admin "Import riders", super_admin, `RiderImportRepository`, also `php artisan sac:import-riders file.csv
+  [--check]`): the Baserow "Members" grid exported as CSV. Reads only name, member ID (`tbl_riders.member_code`),
+  email, phone, date of birth, status and city; medical, emergency and passport columns stay in Baserow. Matches by
+  member ID, then phone, then email and fills empty fields only; "Only check" runs in a rolled-back transaction. The
+  club's own email (`CLUB_EMAILS`) is left empty. The CSV holds medical data: never commit it or keep it on the server.
+- Phones abroad: `Phone::ANY_PATTERN` / `normalizeAny()` keep a non-Sudanese number as +digits (admin forms, import).
+  SMS codes and the first sign-in by phone stay Sudan-only (`Phone::PATTERN`).
+- Rider self-service (RIDER_API.md 4.1): `POST /rider/password` (change; signs out other phones) and
+  `DELETE /rider/account` (soft delete, tokens + devices removed, Strava disconnected).
+- Public pages (`Site\PageController`): `/privacy`, `/terms`, `/guide`; text in `lang/{en,ar}/legal.php`, date in
+  `PageController::UPDATED`, contact `SITE_CONTACT_EMAIL`. The guide PDFs (`public/assets/site/docs/sac-rider-guide-{en,ar}.pdf`)
+  are printed from `/guide?lang=..` with Chrome headless (`--print-to-pdf`); print them again when the guide text changes.
 
 - Server tools (admin "Server tools", super_admin, `ServerToolsRepository`): health, database backups
   (`App\Support\Server\DatabaseBackup`, plain-PHP gzipped SQL in `storage/app/private/backups`, `sac:backup` nightly

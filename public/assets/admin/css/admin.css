@@ -113,6 +113,8 @@ small { color: var(--ink-soft); }
 .btn-success { background: var(--green); color: #fff; }
 .btn-danger { background: #fff; color: var(--red); border-color: #F3C7C2; }
 .btn-danger:hover { background: var(--red-soft); }
+.btn-warning { background: #fff; color: var(--orange, #B45309); border-color: #F6D3AE; }
+.btn-warning:hover { background: #FFF4E5; }
 .btn-sm { height: 34px; padding: 0 12px; font-size: 13px; }
 .btn-dashed { background: #fff; border: 1px dashed #9AAABB; color: var(--ink); }
 .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }

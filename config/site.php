@@ -11,5 +11,8 @@ return [
 
     'facebook_url' => env('SITE_FACEBOOK_URL', 'https://www.facebook.com/sudanese.amateure.cyclist/'),
 
+    // Shown on the privacy policy, terms and rider guide.
+    'contact_email' => env('SITE_CONTACT_EMAIL', 'sudaneseamateurcyclists@gmail.com'),
+
     'club_url' => env('SITE_CLUB_URL', 'https://sudaneseamateurcyclists.com'),
 ];

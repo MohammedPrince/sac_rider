@@ -24,7 +24,7 @@
                             @foreach (['general', 'training'] as $type)<option value="{{ $type }}" @selected(old('type', 'general') === $type)>{{ __('admin.notifications.types.' . $type) }}</option>@endforeach
                         </select>
                     </div>
-                    <div class="form-group"><label for="link_url">{{ __('admin.notifications.link_url') }}</label><input class="form-control" type="url" id="link_url" name="link_url" placeholder="https://" dir="ltr" maxlength="500" value="{{ old('link_url') }}"><small class="hint">{{ __('admin.notifications.link_hint') }}</small>@error('link_url')<small class="text-danger">{{ $message }}</small>@enderror</div>
+                    <div class="form-group"><label for="link_url">{{ __('admin.notifications.link_url') }}</label><input class="form-control" type="url" id="link_url" name="link_url" placeholder="{{ __('admin.placeholders.link_url') }}" dir="ltr" maxlength="500" value="{{ old('link_url') }}"><small class="hint">{{ __('admin.notifications.link_hint') }}</small>@error('link_url')<small class="text-danger">{{ $message }}</small>@enderror</div>
                 </div>
                 <p class="hint" style="margin:14px 0 8px">{{ __('admin.notifications.preview') }}</p>
                 <div class="push-preview" aria-hidden="true">

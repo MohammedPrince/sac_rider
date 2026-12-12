@@ -5,6 +5,9 @@
 @section('page-description', __('admin.riders.description'))
 @section('page-actions')
     @if (auth('admin')->user()->canEdit())
+        @if (auth('admin')->user()->isSuperAdmin())
+            <a href="{{ route('admin.riders.import') }}" class="btn btn-secondary">{{ __('admin.riders_import.title') }}</a>
+        @endif
         <a href="{{ route('admin.riders.create') }}" class="btn btn-primary">{{ __('admin.riders.add') }}</a>
     @endif
 @endsection
@@ -67,6 +70,20 @@
                                         </form>
                                     @endif
                                     <a href="{{ route('admin.riders.show', $rider->id) }}" class="btn btn-secondary btn-sm">{{ __('admin.common.view') }}</a>
+                                    @if (auth('admin')->user()->canEdit() && in_array($rider->status, ['approved', 'suspended'], true))
+                                        @php $suspended = $rider->status === 'suspended'; @endphp
+                                        <form method="POST" action="{{ route('admin.riders.status', $rider->id) }}" data-confirm="{{ __('admin.riders.confirm_status') }}">
+                                            @csrf
+                                            <input type="hidden" name="action" value="{{ $suspended ? 'reactivate' : 'suspend' }}">
+                                            <button class="btn {{ $suspended ? 'btn-success' : 'btn-warning' }} btn-sm" type="submit">{{ __('admin.riders.' . ($suspended ? 'reactivate' : 'suspend')) }}</button>
+                                        </form>
+                                    @endif
+                                    @if (auth('admin')->user()->isSuperAdmin())
+                                        <form method="POST" action="{{ route('admin.riders.destroy', $rider->id) }}" data-confirm="{{ __('admin.riders.confirm_delete_rider', ['name' => $rider->full_name]) }}">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-danger btn-sm" type="submit">{{ __('admin.common.delete') }}</button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

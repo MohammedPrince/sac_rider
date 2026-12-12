@@ -14,6 +14,9 @@ class SitemapController extends Controller
     /** Public pages: route name => change frequency and priority. Add new public pages here. */
     private const PAGES = [
         'home' => ['changefreq' => 'weekly', 'priority' => '1.0'],
+        'guide' => ['changefreq' => 'monthly', 'priority' => '0.6'],
+        'privacy' => ['changefreq' => 'yearly', 'priority' => '0.3'],
+        'terms' => ['changefreq' => 'yearly', 'priority' => '0.3'],
     ];
 
     public function index(): Response

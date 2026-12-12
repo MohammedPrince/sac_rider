@@ -26,8 +26,13 @@ class SitemapTest extends TestCase
         $doc->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
         $doc->registerXPathNamespace('x', 'http://www.w3.org/1999/xhtml');
         $locs = array_map('strval', $doc->xpath('//s:url/s:loc'));
-        $this->assertSame(['https://sac-app.com/?lang=en', 'https://sac-app.com/?lang=ar'], $locs);
-        $this->assertCount(6, $doc->xpath('//x:link[@rel="alternate"]'));
+        $this->assertSame([
+            'https://sac-app.com/?lang=en', 'https://sac-app.com/?lang=ar',
+            'https://sac-app.com/guide?lang=en', 'https://sac-app.com/guide?lang=ar',
+            'https://sac-app.com/privacy?lang=en', 'https://sac-app.com/privacy?lang=ar',
+            'https://sac-app.com/terms?lang=en', 'https://sac-app.com/terms?lang=ar',
+        ], $locs);
+        $this->assertCount(24, $doc->xpath('//x:link[@rel="alternate"]'));
 
         $this->assertStringNotContainsString('admin', $xml);
         $this->assertStringNotContainsString('Repositories', $xml);

@@ -76,8 +76,10 @@ class AppServiceProvider extends ServiceProvider
         // Wrong tries per code are counted on the code itself (OtpCode::MAX_ATTEMPTS).
         RateLimiter::for('otp-verify', fn(Request $request) => Limit::perHour(30)->by('otp-verify-ip:' . $request->ip()));
 
-        // Email + password: slows down password guessing per account and per network.
-        $emailKey = fn(Request $request) => sha1(mb_strtolower(trim((string) $request->input('email'))));
+        // Phone (or email) + password: slows down password guessing per account and per network.
+        $emailKey = fn(Request $request) => $request->filled('phone')
+            ? $phoneKey($request)
+            : sha1(mb_strtolower(trim((string) $request->input('email'))));
         RateLimiter::for('rider-login', fn(Request $request) => [
             Limit::perMinute(5)->by('login-min:' . $emailKey($request) . '|' . $request->ip()),
             Limit::perHour(20)->by('login-hour:' . $emailKey($request)),

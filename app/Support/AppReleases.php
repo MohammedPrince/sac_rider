@@ -96,6 +96,12 @@ class AppReleases
     public static function setUpdateRule(string $platform, array $rule): void
     {
         $values = [];
+        foreach (['en', 'ar'] as $lang) {
+            // The form shows the default message as text: saved unchanged, it stays the default (force or not).
+            $text = trim((string) ($rule["message_{$lang}"] ?? ''));
+            $defaults = [__('api.update.force', [], $lang), __('api.update.optional', [], $lang)];
+            $rule["message_{$lang}"] = $text === '' || in_array($text, $defaults, true) ? null : $text;
+        }
         foreach (self::FIELDS as $field) {
             $value = $rule[$field] ?? null;
             $values["update_{$platform}_{$field}"] = is_bool($value) ? ($value ? '1' : '0') : $value;

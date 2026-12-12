@@ -38,6 +38,9 @@ class AppSwitch
 
     public static function set(bool $enabled, ?string $messageEn, ?string $messageAr): void
     {
+        // The form shows the default message as text: saved unchanged, it stays the default (and follows its wording).
+        $messageEn = self::ownText($messageEn, __('api.errors.app_disabled', [], 'en'));
+        $messageAr = self::ownText($messageAr, __('api.errors.app_disabled', [], 'ar'));
         foreach (['app_enabled' => $enabled ? '1' : '0', 'app_message_en' => $messageEn, 'app_message_ar' => $messageAr] as $key => $value) {
             AppSetting::updateOrCreate(['key' => $key], ['value' => $value === '' ? null : $value]);
         }
@@ -91,5 +94,13 @@ class AppSwitch
         }
 
         return ['enabled' => true, 'scope' => null, 'message' => null];
+    }
+
+    /** null when the admin left the default text as it was. */
+    private static function ownText(?string $text, string $default): ?string
+    {
+        $text = trim((string) $text);
+
+        return $text === '' || $text === $default ? null : $text;
     }
 }

@@ -39,6 +39,8 @@ Route::middleware('throttle:rider-api')->group(function () {
 
     Route::middleware(['auth:sanctum', 'rider.active'])->prefix('rider')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('password', [AuthController::class, 'changePassword'])->middleware('throttle:rider-login');
+        Route::delete('account', [RiderController::class, 'deleteAccount'])->middleware('throttle:rider-login');
         Route::get('main-data', [RiderController::class, 'mainData']);
         Route::get('profile', [RiderController::class, 'profile']);
         Route::patch('profile', [RiderController::class, 'updateProfile']);

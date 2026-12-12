@@ -17,6 +17,11 @@ class RiderService
         return $this->repository->activeAssignment($rider);
     }
 
+    public function deleteAccount(Rider $rider, ?string $password): array
+    {
+        return $this->repository->deleteAccount($rider, $password);
+    }
+
     public function updateProfile(Rider $rider, array $data): array
     {
         return $this->repository->updateProfile($rider, $data);

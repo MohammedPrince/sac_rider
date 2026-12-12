@@ -67,10 +67,10 @@
                             {!! $err("$p.url") !!}<small class="text-muted">{{ $p === 'android' ? __('admin.releases.url_hint_android') : __('admin.releases.url_hint_ios') }}</small>
                         </div>
                         <div class="form-group" style="margin:0"><label for="{{ $p }}_men">{{ __('admin.releases.message_en') }}</label>
-                            <textarea class="form-control" id="{{ $p }}_men" name="{{ $p }}[message_en]" dir="ltr" maxlength="500" rows="2" placeholder="{{ __('api.update.optional', [], 'en') }}">{{ old("$p.message_en", $rule['message_en']) }}</textarea>
+                            <textarea class="form-control" id="{{ $p }}_men" name="{{ $p }}[message_en]" dir="ltr" maxlength="500" rows="2" >{{ old("$p.message_en", $rule['message_en'] ?: __($rule['force'] ? 'api.update.force' : 'api.update.optional', [], 'en')) }}</textarea>
                         </div>
                         <div class="form-group" style="margin:0"><label for="{{ $p }}_mar">{{ __('admin.releases.message_ar') }}</label>
-                            <textarea class="form-control" id="{{ $p }}_mar" name="{{ $p }}[message_ar]" dir="rtl" maxlength="500" rows="2" placeholder="{{ __('api.update.optional', [], 'ar') }}">{{ old("$p.message_ar", $rule['message_ar']) }}</textarea>
+                            <textarea class="form-control" id="{{ $p }}_mar" name="{{ $p }}[message_ar]" dir="rtl" maxlength="500" rows="2" >{{ old("$p.message_ar", $rule['message_ar'] ?: __($rule['force'] ? 'api.update.force' : 'api.update.optional', [], 'ar')) }}</textarea>
                         </div>
                     </div>
                 @endforeach
@@ -96,10 +96,10 @@
                     {!! $err('version') !!}<small class="text-muted">{{ __('admin.releases.version_hint') }}</small>
                 </div>
                 <div class="form-group"><label for="notes_en">{{ __('admin.releases.notes_en') }}</label>
-                    <textarea class="form-control" id="notes_en" name="notes_en" dir="ltr" maxlength="1000" rows="2">{{ old('notes_en') }}</textarea>
+                    <textarea class="form-control" id="notes_en" name="notes_en" dir="ltr" maxlength="1000" rows="2" placeholder="{{ __('admin.placeholders.release_notes_en') }}">{{ old('notes_en') }}</textarea>
                 </div>
                 <div class="form-group"><label for="notes_ar">{{ __('admin.releases.notes_ar') }}</label>
-                    <textarea class="form-control" id="notes_ar" name="notes_ar" dir="rtl" maxlength="1000" rows="2">{{ old('notes_ar') }}</textarea>
+                    <textarea class="form-control" id="notes_ar" name="notes_ar" dir="rtl" maxlength="1000" rows="2" placeholder="{{ __('admin.placeholders.release_notes_ar') }}">{{ old('notes_ar') }}</textarea>
                 </div>
             </div>
             <label style="display:flex;gap:8px;align-items:center;font-weight:500">

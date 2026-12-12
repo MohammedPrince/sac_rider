@@ -46,7 +46,7 @@ class RiderController extends Controller
         $data = $request->validate([
             // Saved in tbl_riders (and sent to the form)
             'full_name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'regex:' . Phone::PATTERN, Rule::unique('tbl_riders', 'phone')],
+            'phone' => ['required', 'string', 'regex:' . Phone::ANY_PATTERN, Rule::unique('tbl_riders', 'phone')],
             'email' => ['nullable', 'email', 'max:191', Rule::unique('tbl_riders', 'email')],
             'birth_date' => ['required', 'date', 'before:today'],
             'city' => ['required', Rule::in(array_keys(RegistrationForm::CITIES))],
@@ -98,8 +98,8 @@ class RiderController extends Controller
         Phone::normalizeInput($request);
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'regex:' . Phone::PATTERN, Rule::unique('tbl_riders', 'phone')->ignore($id)],
-            'email' => ['nullable', 'required_with:password', 'email', 'max:191', Rule::unique('tbl_riders', 'email')->ignore($id)],
+            'phone' => ['required', 'string', 'regex:' . Phone::ANY_PATTERN, Rule::unique('tbl_riders', 'phone')->ignore($id)],
+            'email' => ['nullable', 'email', 'max:191', Rule::unique('tbl_riders', 'email')->ignore($id)],
             // The rider's app password; blank keeps the current one.
             'password' => ['nullable', 'string', 'min:8', 'max:255', 'confirmed'],
             'city' => ['nullable', 'string', 'max:100'],

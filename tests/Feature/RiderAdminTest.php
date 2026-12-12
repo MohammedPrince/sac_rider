@@ -83,4 +83,24 @@ class RiderAdminTest extends ApiTestCase
 
         $this->assertNull($rider->fresh()->password);
     }
+
+    public function test_the_rider_list_has_suspend_and_delete_buttons(): void
+    {
+        $rider = $this->rider('approved');
+
+        $this->actingAs($this->coach('super_admin'), 'admin')
+            ->get(route('admin.riders.index'))
+            ->assertOk()
+            ->assertSee('name="_method" value="DELETE"', false)
+            ->assertSee('value="suspend"', false);
+
+        // A coach may suspend but not delete.
+        $this->actingAs($this->coach(), 'admin')
+            ->get(route('admin.riders.index'))
+            ->assertSee('value="suspend"', false)
+            ->assertDontSee('name="_method" value="DELETE"', false);
+
+        $this->post(route('admin.riders.status', $rider->id), ['action' => 'suspend'])->assertSessionHas('success');
+        $this->assertSame('suspended', $rider->refresh()->status);
+    }
 }
